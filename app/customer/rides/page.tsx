@@ -63,9 +63,7 @@ export default function CustomerRidesPage() {
     );
   };
 
-  useEffect(() => { detectCurrentLocation(); }, []);
-
-  useEffect(() => {
+    useEffect(() => {
     const cleanDrop = drop.trim();
     if (cleanDrop.length < 3 || !pickup.trim() || pickup.includes('Detecting')) return;
 
@@ -74,23 +72,21 @@ export default function CustomerRidesPage() {
       try {
         let pCoord = pickupCoords;
         if (!pCoord) {
-          const pQuery = pickup.split(',').at(0)?.trim() || pickup;
-          const pRes = await fetch(`https://open-meteo.com{encodeURIComponent(pQuery)}&count=1&language=en&format=json`);
+          const pRes = await fetch(`https://komoot.io{encodeURIComponent(pickup)}&limit=1`);
           const pData = await pRes.json();
-          const firstP = Array.isArray(pData?.results) ? pData.results.at(0) : null;
-          if (firstP) {
-            pCoord = { lat: Number(firstP.latitude), lng: Number(firstP.longitude) };
+          const pFeat = Array.isArray(pData?.features) ? pData.features.at(0) : null;
+          if (pFeat?.geometry?.coordinates) {
+            pCoord = { lat: Number(pFeat.geometry.coordinates.at(1)), lng: Number(pFeat.geometry.coordinates.at(0)) };
             setPickupCoords(pCoord);
           }
         }
 
-        const dQuery = cleanDrop.split(',').at(0)?.trim() || cleanDrop;
-        const dRes = await fetch(`https://open-meteo.com{encodeURIComponent(dQuery)}&count=1&language=en&format=json`);
+        const dRes = await fetch(`https://komoot.io{encodeURIComponent(cleanDrop)}&limit=1`);
         const dData = await dRes.json();
-        const firstD = Array.isArray(dData?.results) ? dData.results.at(0) : null;
+        const dFeat = Array.isArray(dData?.features) ? dData.features.at(0) : null;
 
-        if (firstD) {
-          const dCoord = { lat: Number(firstD.latitude), lng: Number(firstD.longitude) };
+        if (dFeat?.geometry?.coordinates) {
+          const dCoord = { lat: Number(dFeat.geometry.coordinates.at(1)), lng: Number(dFeat.geometry.coordinates.at(0)) };
           setDropCoords(dCoord);
           if (pCoord) {
             setDistance(String(calcRoadKm(pCoord.lat, pCoord.lng, dCoord.lat, dCoord.lng)));
