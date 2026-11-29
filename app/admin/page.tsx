@@ -26,7 +26,7 @@ export default function AdminMasterPage() {
     if (data) setCatListAdmin(data);
   };
 
-  useEffect(() => { loadAdminCats(); }, []);
+  
 
   const uploadAdminCatPhoto = async (file: File | undefined, catId?: string) => {
     if (!file) return;
@@ -95,7 +95,21 @@ export default function AdminMasterPage() {
   };
 
   useEffect(() => {
-    if (isLoggedIn) fetchData();
+    let mounted = true;
+    supabase.auth.getUser().then(({ data }) => {
+      if (!mounted) return;
+      if ((data?.user?.email || "").toLowerCase() === "munendrasingh703769@gmail.com") {
+        setIsLoggedIn(true);
+      }
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      fetchData();
+      loadAdminCats();
+    }
   }, [isLoggedIn]);
 
   const handleLogin = async (e: React.FormEvent) => {
