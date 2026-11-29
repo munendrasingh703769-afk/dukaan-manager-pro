@@ -58,7 +58,7 @@ export default function AdminMasterPage() {
   const [password, setPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'subscriptions' | 'categories'>('categories');
+  const [activeTab, setActiveTab] = useState<'subscriptions' | 'categories'>('subscriptions');
   const [loading, setLoading] = useState(false);
 
   // Subscriptions & Businesses State
@@ -257,8 +257,8 @@ export default function AdminMasterPage() {
     );
   }
 
-  const pendingSubs = subscriptions.filter((s) => (s.status || '').toLowerCase() === 'pending');
-  const activeSubs = subscriptions.filter((s) => (s.status || '').toLowerCase() === 'active');
+  const pendingSubs = (subscriptions || []).filter((s) => (s.status || '').toLowerCase() === 'pending');
+  const activeSubs = (subscriptions || []).filter((s) => (s.status || '').toLowerCase() === 'active');
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-8 pb-20">
@@ -306,7 +306,7 @@ export default function AdminMasterPage() {
                     required
                   >
                     <option value="">-- Choose Business ({businesses.length}) --</option>
-                    {businesses.map((b) => (
+                    {(businesses || []).map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.name} {b.phone ? `(${b.phone})` : ''}
                       </option>
@@ -382,7 +382,7 @@ export default function AdminMasterPage() {
                   {activeSubs.map((sub) => {
                     const biz = businesses.find((b) => b.id === sub.business_id || b.owner_id === sub.owner_id);
                     const expDate = sub.current_period_end
-                      ? new Date(sub.current_period_end).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+                      ? new Date(sub?.current_period_end || Date.now()).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
                       : 'N/A';
                     return (
                       <div key={sub.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
@@ -417,7 +417,7 @@ export default function AdminMasterPage() {
               </div>
               <button onClick={handleAddCategory} disabled={uploadingCat} className="w-full bg-blue-600 text-white py-3 rounded-xl font-bold">Add Category</button>
               <div className="mt-4 space-y-2 max-h-80 overflow-y-auto">
-                {categories.map((c) => (
+                {(categories || []).map((c) => (
                   <div key={c.id} className="bg-gray-50 p-2.5 rounded-xl border flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       {c.image_url ? (
@@ -440,12 +440,12 @@ export default function AdminMasterPage() {
               <h2 className="text-lg font-bold border-b pb-2">Add Subcategory</h2>
               <select value={selectedCatId} onChange={(e) => setSelectedCatId(e.target.value)} className="w-full p-3 border rounded-xl bg-white">
                 <option value="">Select Main Category</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+                {(categories || []).map((c) => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
               </select>
               <input type="text" placeholder="Subcategory Name (e.g. AC Gas Filling)" value={newSubName} onChange={(e) => setNewSubName(e.target.value)} className="w-full p-3 border rounded-xl" />
               <button onClick={handleAddSubcategory} className="w-full bg-green-600 text-white py-3 rounded-xl font-bold">Add Subcategory</button>
               <div className="mt-4 space-y-2 max-h-60 overflow-y-auto">
-                {subcategories.map((s) => {
+                {sub(categories || []).map((s) => {
                   const parent = categories.find((c) => c.id === s.category_id);
                   return (
                     <div key={s.id} className="bg-gray-50 p-2 rounded-lg text-sm text-gray-700">
