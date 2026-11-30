@@ -54,7 +54,9 @@ export default function AdminMasterPage() {
     }
   };
 
+  const [clientReady, setClientReady] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  useEffect(() => { setClientReady(true); }, []);
   const [password, setPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
@@ -232,6 +234,7 @@ export default function AdminMasterPage() {
     } else alert(error.message);
   };
 
+  if (!clientReady) return <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm font-bold text-slate-600">Loading Admin Panel...</div>;
   if (!isLoggedIn) {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
