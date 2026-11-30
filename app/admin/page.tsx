@@ -17,15 +17,10 @@ const PLAN_OPTIONS = [
 
 export default function AdminMasterPage() {
   const supabase = createClient();
-  const [catListAdmin, setCatListAdmin] = useState<any[]>([]);
-  const [newCatTitle, setNewCatTitle] = useState("");
+    const [newCatTitle, setNewCatTitle] = useState("");
   const [uploadingCatId, setUploadingCatId] = useState<string | null>(null);
 
-  const loadAdminCats = async () => {
-    const { data } = await supabase.from("service_categories").select("*").order("name");
-    if (data) setCatListAdmin(data);
-  };
-
+  
   
 
   const uploadAdminCatPhoto = async (file: File | undefined, catId?: string) => {
@@ -45,7 +40,6 @@ export default function AdminMasterPage() {
           await supabase.from("service_categories").insert([{ name: newCatTitle.trim(), image_url: data.publicUrl, is_active: true }]);
           setNewCatTitle("");
         }
-        loadAdminCats();
       }
     } catch (e: any) {
       alert("Upload Error: " + e.message);
@@ -110,7 +104,6 @@ export default function AdminMasterPage() {
   useEffect(() => {
     if (isLoggedIn) {
       fetchData();
-      loadAdminCats();
     }
   }, [isLoggedIn]);
 
@@ -423,8 +416,8 @@ export default function AdminMasterPage() {
                 {(categories || []).map((c) => (
                   <div key={c.id} className="bg-gray-50 p-2.5 rounded-xl border flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      {c.image_url ? (
-                        <img src={c.image_url} alt={c.name} className="w-11 h-11 rounded-xl object-cover border shrink-0" />
+                      {activeTab === "categories" && c.image_url ? (
+                        <img src={c.image_url} alt={c.name} loading="lazy" decoding="async" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} className="w-11 h-11 rounded-xl object-cover border shrink-0" />
                       ) : (
                         <div className="w-11 h-11 rounded-xl bg-slate-200 flex items-center justify-center text-xs font-bold text-slate-600 shrink-0">NoImg</div>
                       )}
