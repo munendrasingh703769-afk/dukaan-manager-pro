@@ -66,7 +66,7 @@ function ServicesHubContent() {
       const allReviews = revRes.data || [];
       const rawServs = servRes.data || [];
 
-      setCategories(cats);
+      setCategories(uniqueCatsByName(cats));
       setReviewsList(allReviews);
 
       const servs = rawServs.map((sv: any) => {
@@ -425,6 +425,16 @@ function ServicesHubContent() {
     </div>
   );
 }
+
+const uniqueCatsByName = (arr: any[]) => {
+    const seen = new Set<string>();
+    return (arr || []).filter((item: any) => {
+      const key = String(item?.name || "").trim().toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
 
 export default function CustomerServicesPage() {
   return (

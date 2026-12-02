@@ -33,6 +33,16 @@ type Subcategory = {
   name: string;
 };
 
+const uniqueCatsByName = (arr: any[]) => {
+    const seen = new Set<string>();
+    return (arr || []).filter((item: any) => {
+      const key = String(item?.name || "").trim().toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+
 export default function ProviderServicesPage() {
   const supabase = createClient();
   const activeId = getCurrentBusinessId();
@@ -84,7 +94,7 @@ export default function ProviderServicesPage() {
     ]);
 
     if (servRes.data) setServices(servRes.data);
-    if (catRes.data) setCategories(catRes.data);
+    if (catRes.data) setCategories(uniqueCatsByName(catRes.data));
     if (subRes.data) setSubcategories(subRes.data);
 
     if (bookRes.data) {
