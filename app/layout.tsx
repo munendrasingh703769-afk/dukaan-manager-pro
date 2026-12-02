@@ -14,6 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  manifest: "/manifest.json",
   title: "VyaparSetu - Smart Business Manager",
   description: "Simple. Smart. For Every Shop.",
 };
