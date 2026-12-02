@@ -28,10 +28,34 @@ export default function AdminDashboardPage() {
   const [activating, setActivating] = useState(false);
 
   const [newCatName, setNewCatName] = useState('');
+  const [newCatNameHi, setNewCatNameHi] = useState('');
+  const [newCatDesc, setNewCatDesc] = useState('');
+  const [newCatType, setNewCatType] = useState('service');
   const [newCatImage, setNewCatImage] = useState('');
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [selectedParentCat, setSelectedParentCat] = useState('');
+  const [selectedParentSub, setSelectedParentSub] = useState('');
   const [newSubName, setNewSubName] = useState('');
+  const [newSubNameHi, setNewSubNameHi] = useState('');
+  const [newSubDesc, setNewSubDesc] = useState('');
+  const [masterServices, setMasterServices] = useState<any[]>([]);
+  const [serviceRequests, setServiceRequests] = useState<any[]>([]);
+  const [newSrvCatId, setNewSrvCatId] = useState('');
+  const [newSrvSubId, setNewSrvSubId] = useState('');
+  const [newSrvName, setNewSrvName] = useState('');
+  const [newSrvNameHi, setNewSrvNameHi] = useState('');
+  const [newSrvPrice, setNewSrvPrice] = useState('');
+  const [newSrvDesc, setNewSrvDesc] = useState('');
+  const [catSubTab, setCatSubTab] = useState<'manage' | 'services' | 'merge' | 'requests'>('manage');
+  const [catSearch, setCatSearch] = useState('');
+  const [editingCat, setEditingCat] = useState<any | null>(null);
+  const [editingSub, setEditingSub] = useState<any | null>(null);
+  const [editingSrv, setEditingSrv] = useState<any | null>(null);
+  const [transferModal, setTransferModal] = useState<{ type: 'sub' | 'srv'; item: any } | null>(null);
+  const [transferTargetCat, setTransferTargetCat] = useState('');
+  const [transferTargetSub, setTransferTargetSub] = useState('');
+  const [mergeSourceSrv, setMergeSourceSrv] = useState('');
+  const [mergeTargetSrv, setMergeTargetSrv] = useState('');
 
   const [affTitle, setAffTitle] = useState('');
   const [affPrice, setAffPrice] = useState('');
@@ -68,12 +92,16 @@ export default function AdminDashboardPage() {
   const loadSecondaryData = async () => {
     try {
       if (activeTab === 'categories') {
-        const [catRes, subCatRes] = await Promise.all([
-          supabase.from('service_categories').select('id, name, image_url, is_active').order('name').limit(80),
-          supabase.from('service_subcategories').select('id, name, category_id').order('name').limit(150),
+        const [catRes, subCatRes, srvRes, reqRes] = await Promise.all([
+          supabase.from('service_categories').select('*').order('display_order', { ascending: true }).order('name', { ascending: true }),
+          supabase.from('service_subcategories').select('*').order('display_order', { ascending: true }).order('name', { ascending: true }),
+          supabase.from('master_services').select('*').order('display_order', { ascending: true }).order('name', { ascending: true }),
+          supabase.from('custom_service_requests').select('*').order('created_at', { ascending: false }),
         ]);
         if (catRes.data) setCategories(catRes.data);
         if (subCatRes.data) setSubcategories(subCatRes.data);
+        if (srvRes.data) setMasterServices(srvRes.data);
+        if (reqRes.data) setServiceRequests(reqRes.data);
       } else if (activeTab === 'marketplace') {
         const [ordRes, affRes] = await Promise.all([
           supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(40),
@@ -154,38 +182,178 @@ export default function AdminDashboardPage() {
     } catch (err: any) { alert('Error: ' + err.message); }
   };
 
-  const handlePhotoUpload = async (file: File | undefined, catId?: string) => {
+  const handlePhotoUpload = async (file: File | undefined, targetId?: string, targetType: "cat" | "sub" | "srv" = "cat") => {
     if (!file) return;
-    if (file.size > 3 * 1024 * 1024) return alert('3MB se chhoti photo upload karein.');
-    setUploadingId(catId || 'new');
+    if (file.size > 3 * 1024 * 1024) return alert("3MB se chhoti photo upload karein.");
+    setUploadingId(targetId || "new");
     try {
-      const ext = file.name.split('.').pop() || 'jpg';
-      const path = `categories/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from('product-images').upload(path, file, { upsert: true });
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = "categories/" + Date.now() + "." + ext;
+      const { error: upErr } = await supabase.storage.from("product-images").upload(path, file, { upsert: true });
       if (upErr) throw upErr;
-      const { data: urlData } = supabase.storage.from('product-images').getPublicUrl(path);
+      const { data: urlData } = supabase.storage.from("product-images").getPublicUrl(path);
       if (urlData?.publicUrl) {
-        if (catId) {
-          await supabase.from('service_categories').update({ image_url: urlData.publicUrl }).eq('id', catId);
+        if (targetId && targetType === "cat") {
+          await supabase.from("service_categories").update({ image_url: urlData.publicUrl }).eq("id", targetId);
           loadSecondaryData();
-        } else setNewCatImage(urlData.publicUrl);
+        } else if (targetId && targetType === "sub") {
+          await supabase.from("service_subcategories").update({ image_url: urlData.publicUrl }).eq("id", targetId);
+          loadSecondaryData();
+        } else if (targetId && targetType === "srv") {
+          await supabase.from("master_services").update({ image_url: urlData.publicUrl }).eq("id", targetId);
+          loadSecondaryData();
+        } else {
+          setNewCatImage(urlData.publicUrl);
+        }
       }
-    } catch (err: any) { alert('Upload Error: ' + err.message); }
+    } catch (err: any) { alert("Upload Error: " + err.message); }
     finally { setUploadingId(null); }
   };
 
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCatName.trim()) return;
-    await supabase.from('service_categories').insert([{ name: newCatName.trim(), image_url: newCatImage || null, is_active: true }]);
-    setNewCatName(''); setNewCatImage(''); loadSecondaryData();
+    const isDup = categories.some((c) => c.name.toLowerCase() === newCatName.trim().toLowerCase());
+    if (isDup && !confirm("Ye category pehle se maujood hai. Phir bhi add karein?")) return;
+    const { error } = await supabase.from("service_categories").insert([{
+      name: newCatName.trim(),
+      name_hi: newCatNameHi.trim(),
+      description: newCatDesc.trim(),
+      marketplace_type: newCatType,
+      image_url: newCatImage || null,
+      is_active: true,
+      display_order: categories.length + 1,
+    }]);
+    if (error) return alert("Error: " + error.message);
+    setNewCatName(""); setNewCatNameHi(""); setNewCatDesc(""); setNewCatImage("");
+    loadSecondaryData();
   };
 
   const handleAddSubcategory = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedParentCat || !newSubName.trim()) return alert('Main Category aur Subcategory naam zaroori hai');
-    await supabase.from('service_subcategories').insert([{ category_id: selectedParentCat, name: newSubName.trim() }]);
-    setNewSubName(''); loadSecondaryData();
+    if (!selectedParentCat || !newSubName.trim()) return alert("Main Category aur Subcategory naam zaroori hai");
+    const isDup = subcategories.some((s) => s.category_id === selectedParentCat && s.name.toLowerCase() === newSubName.trim().toLowerCase());
+    if (isDup && !confirm("Ye subcategory pehle se is category me hai. Phir bhi add karein?")) return;
+    const { error } = await supabase.from("service_subcategories").insert([{
+      category_id: selectedParentCat,
+      parent_subcategory_id: selectedParentSub || null,
+      name: newSubName.trim(),
+      name_hi: newSubNameHi.trim(),
+      description: newSubDesc.trim(),
+      is_active: true,
+      display_order: subcategories.length + 1,
+    }]);
+    if (error) return alert("Error: " + error.message);
+    setNewSubName(""); setNewSubNameHi(""); setNewSubDesc(""); setSelectedParentSub("");
+    loadSecondaryData();
+  };
+
+  const handleAddMasterService = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSrvCatId || !newSrvName.trim()) return alert("Parent Category aur Service naam zaroori hai");
+    const isDup = masterServices.some((s) => s.name.toLowerCase() === newSrvName.trim().toLowerCase());
+    if (isDup && !confirm("Ye service pehle se maujood hai. Phir bhi add karein?")) return;
+    const { error } = await supabase.from("master_services").insert([{
+      category_id: newSrvCatId,
+      subcategory_id: newSrvSubId || null,
+      name: newSrvName.trim(),
+      name_hi: newSrvNameHi.trim(),
+      description: newSrvDesc.trim(),
+      base_price: parseFloat(newSrvPrice) || 0,
+      is_active: true,
+      display_order: masterServices.length + 1,
+    }]);
+    if (error) return alert("Error: " + error.message);
+    setNewSrvName(""); setNewSrvNameHi(""); setNewSrvPrice(""); setNewSrvDesc("");
+    loadSecondaryData();
+  };
+
+  const handleUpdateCategory = async () => {
+    if (!editingCat?.name?.trim()) return;
+    await supabase.from("service_categories").update({
+      name: editingCat.name.trim(),
+      name_hi: editingCat.name_hi || "",
+      description: editingCat.description || "",
+      marketplace_type: editingCat.marketplace_type || "service",
+      display_order: Number(editingCat.display_order) || 0,
+    }).eq("id", editingCat.id);
+    setEditingCat(null); loadSecondaryData();
+  };
+
+  const handleUpdateSubcategory = async () => {
+    if (!editingSub?.name?.trim()) return;
+    await supabase.from("service_subcategories").update({
+      name: editingSub.name.trim(),
+      name_hi: editingSub.name_hi || "",
+      description: editingSub.description || "",
+      display_order: Number(editingSub.display_order) || 0,
+    }).eq("id", editingSub.id);
+    setEditingSub(null); loadSecondaryData();
+  };
+
+  const handleUpdateService = async () => {
+    if (!editingSrv?.name?.trim()) return;
+    await supabase.from("master_services").update({
+      name: editingSrv.name.trim(),
+      name_hi: editingSrv.name_hi || "",
+      description: editingSrv.description || "",
+      base_price: parseFloat(editingSrv.base_price) || 0,
+      display_order: Number(editingSrv.display_order) || 0,
+    }).eq("id", editingSrv.id);
+    setEditingSrv(null); loadSecondaryData();
+  };
+
+  const handleToggleActive = async (table: "service_categories" | "service_subcategories" | "master_services", id: string, current: boolean) => {
+    await supabase.from(table).update({ is_active: !current }).eq("id", id);
+    loadSecondaryData();
+  };
+
+  const handleReorder = async (table: "service_categories" | "service_subcategories" | "master_services", id: string, order: number) => {
+    await supabase.from(table).update({ display_order: order }).eq("id", id);
+    loadSecondaryData();
+  };
+
+  const handleExecuteTransfer = async () => {
+    if (!transferModal || !transferTargetCat) return alert("Target Parent Category chunein");
+    if (transferModal.type === "sub") {
+      await supabase.from("service_subcategories").update({
+        category_id: transferTargetCat,
+        parent_subcategory_id: transferTargetSub || null,
+      }).eq("id", transferModal.item.id);
+    } else {
+      await supabase.from("master_services").update({
+        category_id: transferTargetCat,
+        subcategory_id: transferTargetSub || null,
+      }).eq("id", transferModal.item.id);
+    }
+    setTransferModal(null); setTransferTargetCat(""); setTransferTargetSub("");
+    loadSecondaryData();
+  };
+
+  const handleMergeServices = async () => {
+    if (!mergeSourceSrv || !mergeTargetSrv || mergeSourceSrv === mergeTargetSrv) {
+      return alert("Do alag-alag services chunein");
+    }
+    if (!confirm("Duplicate service disable hokar Target service me merge ho jayegi. Aage badhein?")) return;
+    await supabase.from("master_services").update({ is_active: false }).eq("id", mergeSourceSrv);
+    alert("Services safely merged!");
+    setMergeSourceSrv(""); setMergeTargetSrv("");
+    loadSecondaryData();
+  };
+
+  const handleServiceRequestAction = async (req: any, status: "approved" | "rejected") => {
+    if (status === "approved" && req.category_id) {
+      await supabase.from("master_services").insert([{
+        category_id: req.category_id,
+        subcategory_id: req.subcategory_id || null,
+        name: req.service_name || req.title || "New Service",
+        name_hi: req.service_name_hi || "",
+        description: req.description || "",
+        is_active: true,
+      }]);
+    }
+    await supabase.from("custom_service_requests").update({ status }).eq("id", req.id);
+    loadSecondaryData();
   };
 
   const handleAddAffiliate = async (e: React.FormEvent) => {
@@ -337,52 +505,313 @@ export default function AdminDashboardPage() {
 
         {activeTab === 'categories' && (
           <div className="space-y-4">
-            <form onSubmit={handleAddCategory} className="bg-white p-4 rounded-2xl border shadow-sm space-y-3">
-              <h2 className="text-sm font-black text-slate-900">Add Main Category &amp; Photo</h2>
-              <input required value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="Main Category Name (e.g. Plumber)" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
-              <div className="flex items-center gap-2">
-                <label className="px-3.5 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-extrabold cursor-pointer">
-                  {uploadingId === 'new' ? 'Uploading...' : 'Choose Category Photo'}
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => handlePhotoUpload(e.target.files?.item(0) || undefined)} />
-                </label>
-                {newCatImage && <span className="text-xs font-bold text-emerald-600">Photo Ready ✓</span>}
-              </div>
-              <button type="submit" className="w-full py-2.5 bg-blue-600 text-white rounded-xl text-xs font-extrabold">Save Category</button>
-            </form>
-
-            <form onSubmit={handleAddSubcategory} className="bg-white p-4 rounded-2xl border shadow-sm space-y-3">
-              <h2 className="text-sm font-black text-slate-900">Add Subcategory</h2>
-              <select value={selectedParentCat} onChange={(e) => setSelectedParentCat(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs font-semibold bg-white">
-                <option value="">-- Select Main Category --</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              <input required value={newSubName} onChange={(e) => setNewSubName(e.target.value)} placeholder="Subcategory Name" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
-              <button type="submit" className="w-full py-2.5 bg-slate-900 text-white rounded-xl text-xs font-extrabold">Save Subcategory ({subcategories.length})</button>
-            </form>
-
-            <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
-              <h2 className="text-sm font-black text-slate-900">All Categories &amp; Photo Upload ({categories.length})</h2>
-              {categories.map((c) => (
-                <div key={c.id} className="flex items-center justify-between gap-2 p-2.5 bg-slate-50 rounded-xl border">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {c.image_url ? (
-                      <img src={c.image_url} alt={c.name} loading="lazy" decoding="async" className="w-10 h-10 rounded-xl object-cover border bg-white shrink-0" />
-                    ) : (
-                      <div className="w-10 h-10 rounded-xl bg-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-600 shrink-0">NoImg</div>
-                    )}
-                    <span className="text-xs font-extrabold text-slate-800 truncate">{c.name}</span>
-                  </div>
-                  <label className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-bold cursor-pointer shrink-0">
-                    {uploadingId === c.id ? 'Uploading...' : c.image_url ? 'Change Photo' : 'Upload Photo'}
-                    <input type="file" accept="image/*" className="hidden" onChange={(e) => handlePhotoUpload(e.target.files?.item(0) || undefined, c.id)} />
-                  </label>
-                </div>
-              ))}
+            <div className="flex gap-1.5 overflow-x-auto bg-white p-1.5 rounded-2xl shadow-sm">
+              <button onClick={() => setCatSubTab('manage')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${catSubTab === 'manage' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}>
+                Categories ({categories.length}) & Subs ({subcategories.length})
+              </button>
+              <button onClick={() => setCatSubTab('services')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${catSubTab === 'services' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}>
+                Services ({masterServices.length})
+              </button>
+              <button onClick={() => setCatSubTab('merge')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${catSubTab === 'merge' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}>
+                Duplicate & Merge
+              </button>
+              <button onClick={() => setCatSubTab('requests')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${catSubTab === 'requests' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}>
+                Requests ({serviceRequests.filter((r) => r.status === 'pending').length})
+              </button>
             </div>
+
+            {catSubTab === 'manage' && (
+              <div className="space-y-4">
+                <form onSubmit={handleAddCategory} className="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
+                  <h2 className="text-sm font-black text-slate-900">Add Main Category & Photo</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input required value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="English Name (e.g. Repair & Maintenance)" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
+                    <input value={newCatNameHi} onChange={(e) => setNewCatNameHi(e.target.value)} placeholder="हिन्दी नाम (जैसे: रिपेयर और मेंटेनेंस)" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
+                  </div>
+                  {newCatName.trim().length >= 3 && categories.some((c) => c.name.toLowerCase().includes(newCatName.trim().toLowerCase())) && (
+                    <p className="text-[11px] font-bold text-amber-700 bg-amber-50 p-2 rounded-lg border border-amber-200">
+                      ⚠️ Duplicate Alert: Milti-julti category pehle se list me hai!
+                    </p>
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select value={newCatType} onChange={(e) => setNewCatType(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs font-semibold bg-white">
+                      <option value="service">Type: On-Demand Service</option>
+                      <option value="product">Type: Shopping & Products</option>
+                      <option value="property">Type: Property & Real Estate</option>
+                      <option value="transport">Type: Vehicles & Transport</option>
+                      <option value="b2b">Type: Business & Wholesale</option>
+                      <option value="agri">Type: Agriculture & Farming</option>
+                      <option value="jobs">Type: Jobs & Labour</option>
+                    </select>
+                    <input value={newCatDesc} onChange={(e) => setNewCatDesc(e.target.value)} placeholder="Category Description (English / Hindi)" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="px-3.5 py-2 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-extrabold cursor-pointer">
+                      {uploadingId === 'new' ? 'Uploading...' : 'Choose Category Photo'}
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => handlePhotoUpload(e.target.files?.[0], undefined, 'cat')} />
+                    </label>
+                    {newCatImage && <span className="text-xs font-bold text-emerald-600">Photo Ready ✓</span>}
+                  </div>
+                  <button type="submit" className="w-full py-2.5 bg-blue-600 text-white rounded-xl text-xs font-extrabold">Save Main Category</button>
+                </form>
+
+                <form onSubmit={handleAddSubcategory} className="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
+                  <h2 className="text-sm font-black text-slate-900">Add Subcategory / Child Subcategory</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select required value={selectedParentCat} onChange={(e) => { setSelectedParentCat(e.target.value); setSelectedParentSub(''); }} className="w-full p-2.5 border rounded-xl text-xs font-semibold bg-white">
+                      <option value="">-- 1. Select Main Category --</option>
+                      {categories.map((c) => <option key={c.id} value={c.id}>{c.name} {c.name_hi ? `(${c.name_hi})` : ''}</option>)}
+                    </select>
+                    <select value={selectedParentSub} onChange={(e) => setSelectedParentSub(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs font-semibold bg-white">
+                      <option value="">-- 2. Parent Sub (Optional for Child Sub) --</option>
+                      {subcategories.filter((s) => s.category_id === selectedParentCat && !s.parent_subcategory_id).map((s) => (
+                        <option key={s.id} value={s.id}>{s.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input required value={newSubName} onChange={(e) => setNewSubName(e.target.value)} placeholder="Subcategory English Name" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
+                    <input value={newSubNameHi} onChange={(e) => setNewSubNameHi(e.target.value)} placeholder="सब-कैटेगरी हिन्दी नाम" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
+                  </div>
+                  <input value={newSubDesc} onChange={(e) => setNewSubDesc(e.target.value)} placeholder="Subcategory Description" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
+                  <button type="submit" className="w-full py-2.5 bg-slate-900 text-white rounded-xl text-xs font-extrabold">Save Subcategory</button>
+                </form>
+                <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-3">
+                  <div className="flex flex-wrap justify-between items-center gap-2">
+                    <h2 className="text-sm font-black text-slate-900">All Categories & Hierarchy ({categories.length})</h2>
+                    <input value={catSearch} onChange={(e) => setCatSearch(e.target.value)} placeholder="Search category/sub..." className="px-3 py-1.5 border rounded-xl text-xs" />
+                  </div>
+
+                  {categories
+                    .filter((c) => !catSearch || c.name.toLowerCase().includes(catSearch.toLowerCase()) || (c.name_hi || '').includes(catSearch))
+                    .map((c) => {
+                      const subs = subcategories.filter((s) => s.category_id === c.id && !s.parent_subcategory_id);
+                      return (
+                        <div key={c.id} className="p-3 bg-slate-50 rounded-xl border space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {c.image_url ? (
+                                <img src={c.image_url} alt={c.name} loading="lazy" className="w-10 h-10 rounded-xl object-cover border bg-white shrink-0" />
+                              ) : (
+                                <div className="w-10 h-10 rounded-xl bg-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-600 shrink-0">NoImg</div>
+                              )}
+                              <div className="min-w-0">
+                                <p className="text-xs font-extrabold text-slate-900 truncate">
+                                  {c.name} {c.name_hi && <span className="text-blue-700">({c.name_hi})</span>}
+                                </p>
+                                <p className="text-[10px] text-slate-500 truncate">{c.description || c.marketplace_type || 'service'}</p>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <input type="number" defaultValue={c.display_order || 0} onBlur={(e) => handleReorder('service_categories', c.id, Number(e.target.value))} className="w-12 px-1.5 py-1 border rounded-lg text-[10px] font-bold bg-white" title="Order" />
+                              <button onClick={() => handleToggleActive('service_categories', c.id, c.is_active)} className={`px-2 py-1 rounded-lg text-[10px] font-bold ${c.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                                {c.is_active ? 'Active' : 'Off'}
+                              </button>
+                              <button onClick={() => setEditingCat(c)} className="px-2 py-1 bg-white border rounded-lg text-[10px] font-bold">Edit</button>
+                              <label className="px-2.5 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-bold cursor-pointer">
+                                {uploadingId === c.id ? '...' : 'Photo'}
+                                <input type="file" accept="image/*" className="hidden" onChange={(e) => handlePhotoUpload(e.target.files?.[0], c.id, 'cat')} />
+                              </label>
+                            </div>
+                          </div>
+
+                          {subs.length > 0 && (
+                            <div className="pl-3 border-l-2 border-blue-200 space-y-1.5">
+                              {subs.map((s) => {
+                                const childSubs = subcategories.filter((cs) => cs.parent_subcategory_id === s.id);
+                                return (
+                                  <div key={s.id} className="bg-white p-2 rounded-lg border text-xs space-y-1">
+                                    <div className="flex flex-wrap justify-between items-center gap-1">
+                                      <span className="font-bold text-slate-800">↳ {s.name} {s.name_hi && <span className="text-slate-500">({s.name_hi})</span>}</span>
+                                      <div className="flex items-center gap-1">
+                                        <button onClick={() => handleToggleActive('service_subcategories', s.id, s.is_active !== false)} className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${s.is_active !== false ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                                          {s.is_active !== false ? 'On' : 'Off'}
+                                        </button>
+                                        <button onClick={() => setTransferModal({ type: 'sub', item: s })} className="px-1.5 py-0.5 bg-amber-50 text-amber-800 border rounded text-[10px]">Move</button>
+                                        <button onClick={() => setEditingSub(s)} className="px-1.5 py-0.5 bg-slate-100 rounded text-[10px]">Edit</button>
+                                      </div>
+                                    </div>
+                                    {childSubs.map((cs) => (
+                                      <div key={cs.id} className="ml-4 flex justify-between items-center text-[11px] bg-slate-50 px-2 py-1 rounded">
+                                        <span>↳↳ {cs.name} {cs.name_hi && `(${cs.name_hi})`}</span>
+                                        <div className="flex gap-1">
+                                          <button onClick={() => setTransferModal({ type: 'sub', item: cs })} className="px-1.5 py-0.5 bg-white border rounded text-[10px]">Move</button>
+                                          <button onClick={() => setEditingSub(cs)} className="px-1.5 py-0.5 bg-white border rounded text-[10px]">Edit</button>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+            {catSubTab === 'services' && (
+              <div className="space-y-4">
+                <form onSubmit={handleAddMasterService} className="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
+                  <h2 className="text-sm font-black text-slate-900">Add New Service Under Category</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select required value={newSrvCatId} onChange={(e) => { setNewSrvCatId(e.target.value); setNewSrvSubId(''); }} className="w-full p-2.5 border rounded-xl text-xs font-semibold bg-white">
+                      <option value="">-- Select Parent Category * --</option>
+                      {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                    <select value={newSrvSubId} onChange={(e) => setNewSrvSubId(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs font-semibold bg-white">
+                      <option value="">-- Select Subcategory (Optional) --</option>
+                      {subcategories.filter((s) => s.category_id === newSrvCatId).map((s) => (
+                        <option key={s.id} value={s.id}>{s.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input required value={newSrvName} onChange={(e) => setNewSrvName(e.target.value)} placeholder="Service Name (English)" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
+                    <input value={newSrvNameHi} onChange={(e) => setNewSrvNameHi(e.target.value)} placeholder="सेवा का नाम (हिन्दी)" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
+                    <input type="number" value={newSrvPrice} onChange={(e) => setNewSrvPrice(e.target.value)} placeholder="Base Price (₹)" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
+                  </div>
+                  <input value={newSrvDesc} onChange={(e) => setNewSrvDesc(e.target.value)} placeholder="Service Description" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
+                  <button type="submit" className="w-full py-2.5 bg-emerald-600 text-white rounded-xl text-xs font-extrabold">Add Service</button>
+                </form>
+
+                <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-2">
+                  <h2 className="text-sm font-black text-slate-900">All Master Services ({masterServices.length})</h2>
+                  {masterServices.map((srv) => {
+                    const pCat = categories.find((c) => c.id === srv.category_id);
+                    const pSub = subcategories.find((s) => s.id === srv.subcategory_id);
+                    return (
+                      <div key={srv.id} className="p-2.5 bg-slate-50 rounded-xl border flex flex-wrap justify-between items-center gap-2 text-xs">
+                        <div>
+                          <p className="font-extrabold text-slate-900">{srv.name} {srv.name_hi && `(${srv.name_hi})`} — ₹{srv.base_price || 0}</p>
+                          <p className="text-[10px] text-slate-500">{pCat?.name || 'Category'} {pSub ? `→ ${pSub.name}` : ''}</p>
+                        </div>
+                        <div className="flex gap-1.5">
+                          <button onClick={() => handleToggleActive('master_services', srv.id, srv.is_active)} className={`px-2 py-1 rounded text-[10px] font-bold ${srv.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+                            {srv.is_active ? 'Active' : 'Off'}
+                          </button>
+                          <button onClick={() => setTransferModal({ type: 'srv', item: srv })} className="px-2 py-1 bg-amber-50 text-amber-800 border rounded text-[10px] font-bold">Move</button>
+                          <button onClick={() => setEditingSrv(srv)} className="px-2 py-1 bg-white border rounded text-[10px] font-bold">Edit</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {catSubTab === 'merge' && (
+              <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-3">
+                <h2 className="text-sm font-black text-slate-900">Merge Duplicate Services Safely</h2>
+                <select value={mergeSourceSrv} onChange={(e) => setMergeSourceSrv(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs font-semibold bg-white">
+                  <option value="">-- Select Duplicate Service (To Disable/Merge) --</option>
+                  {masterServices.filter((s) => s.is_active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+                <select value={mergeTargetSrv} onChange={(e) => setMergeTargetSrv(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs font-semibold bg-white">
+                  <option value="">-- Select Target Primary Service (Keep) --</option>
+                  {masterServices.filter((s) => s.is_active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+                <button onClick={handleMergeServices} className="w-full py-2.5 bg-rose-600 text-white rounded-xl text-xs font-extrabold">Merge Duplicate Safely</button>
+              </div>
+            )}
+
+            {catSubTab === 'requests' && (
+              <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
+                <h2 className="text-sm font-black text-slate-900">Provider Service Requests</h2>
+                {serviceRequests.length === 0 ? (
+                  <p className="text-xs text-slate-500">Abhi koi pending request nahi hai.</p>
+                ) : (
+                  serviceRequests.map((req) => (
+                    <div key={req.id} className="p-3 bg-slate-50 rounded-xl border flex flex-wrap justify-between items-center gap-2 text-xs">
+                      <div>
+                        <p className="font-extrabold">{req.service_name || req.title || 'Requested Service'}</p>
+                        <p className="text-[10px] text-slate-500">Status: {req.status}</p>
+                      </div>
+                      {req.status === 'pending' && (
+                        <div className="flex gap-1.5">
+                          <button onClick={() => handleServiceRequestAction(req, 'approved')} className="px-2.5 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-bold">Approve</button>
+                          <button onClick={() => handleServiceRequestAction(req, 'rejected')} className="px-2.5 py-1 bg-rose-100 text-rose-700 rounded-lg text-[10px] font-bold">Reject</button>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+            {editingCat && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                <div className="bg-white rounded-2xl p-4 w-full max-w-md space-y-2.5">
+                  <h3 className="text-sm font-black">Edit Main Category</h3>
+                  <input value={editingCat.name} onChange={(e) => setEditingCat({ ...editingCat, name: e.target.value })} placeholder="English Name" className="w-full p-2 border rounded-xl text-xs" />
+                  <input value={editingCat.name_hi || ""} onChange={(e) => setEditingCat({ ...editingCat, name_hi: e.target.value })} placeholder="हिन्दी नाम" className="w-full p-2 border rounded-xl text-xs" />
+                  <input value={editingCat.description || ""} onChange={(e) => setEditingCat({ ...editingCat, description: e.target.value })} placeholder="Description" className="w-full p-2 border rounded-xl text-xs" />
+                  <div className="flex justify-end gap-2">
+                    <button onClick={() => setEditingCat(null)} className="px-3 py-1.5 border rounded-xl text-xs">Cancel</button>
+                    <button onClick={handleUpdateCategory} className="px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold">Save</button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {editingSub && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                <div className="bg-white rounded-2xl p-4 w-full max-w-md space-y-2.5">
+                  <h3 className="text-sm font-black">Edit Subcategory</h3>
+                  <input value={editingSub.name} onChange={(e) => setEditingSub({ ...editingSub, name: e.target.value })} placeholder="English Name" className="w-full p-2 border rounded-xl text-xs" />
+                  <input value={editingSub.name_hi || ''} onChange={(e) => setEditingSub({ ...editingSub, name_hi: e.target.value })} placeholder="हिन्दी नाम" className="w-full p-2 border rounded-xl text-xs" />
+                  <input value={editingSub.description || ''} onChange={(e) => setEditingSub({ ...editingSub, description: e.target.value })} placeholder="Description" className="w-full p-2 border rounded-xl text-xs" />
+                  <div className="flex justify-end gap-2">
+                    <button onClick={() => setEditingSub(null)} className="px-3 py-1.5 border rounded-xl text-xs">Cancel</button>
+                    <button onClick={handleUpdateSubcategory} className="px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold">Save</button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {editingSrv && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                <div className="bg-white rounded-2xl p-4 w-full max-w-md space-y-2.5">
+                  <h3 className="text-sm font-black">Edit Service</h3>
+                  <input value={editingSrv.name} onChange={(e) => setEditingSrv({ ...editingSrv, name: e.target.value })} placeholder="Service Name" className="w-full p-2 border rounded-xl text-xs" />
+                  <input value={editingSrv.name_hi || ''} onChange={(e) => setEditingSrv({ ...editingSrv, name_hi: e.target.value })} placeholder="सेवा का नाम (हिन्दी)" className="w-full p-2 border rounded-xl text-xs" />
+                  <input type="number" value={editingSrv.base_price || 0} onChange={(e) => setEditingSrv({ ...editingSrv, base_price: e.target.value })} placeholder="Price" className="w-full p-2 border rounded-xl text-xs" />
+                  <input value={editingSrv.description || ''} onChange={(e) => setEditingSrv({ ...editingSrv, description: e.target.value })} placeholder="Description" className="w-full p-2 border rounded-xl text-xs" />
+                  <div className="flex justify-end gap-2">
+                    <button onClick={() => setEditingSrv(null)} className="px-3 py-1.5 border rounded-xl text-xs">Cancel</button>
+                    <button onClick={handleUpdateService} className="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold">Save</button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {transferModal && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                <div className="bg-white rounded-2xl p-4 w-full max-w-md space-y-2.5">
+                  <h3 className="text-sm font-black">Transfer "{transferModal.item.name}"</h3>
+                  <select value={transferTargetCat} onChange={(e) => { setTransferTargetCat(e.target.value); setTransferTargetSub(''); }} className="w-full p-2 border rounded-xl text-xs bg-white">
+                    <option value="">-- Select Target Main Category --</option>
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                  <select value={transferTargetSub} onChange={(e) => setTransferTargetSub(e.target.value)} className="w-full p-2 border rounded-xl text-xs bg-white">
+                    <option value="">-- Select Target Subcategory (Optional) --</option>
+                    {subcategories.filter((s) => s.category_id === transferTargetCat && s.id !== transferModal.item.id).map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                  <div className="flex justify-end gap-2">
+                    <button onClick={() => setTransferModal(null)} className="px-3 py-1.5 border rounded-xl text-xs">Cancel</button>
+                    <button onClick={handleExecuteTransfer} className="px-3 py-1.5 bg-amber-600 text-white rounded-xl text-xs font-bold">Confirm Transfer</button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        {activeTab === 'marketplace' && (
+        
+{activeTab === 'marketplace' && (
           <div className="space-y-4">
             <form onSubmit={handleAddAffiliate} className="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
               <h2 className="text-sm font-black text-slate-900">Add Affiliate Product (Amazon/Flipkart)</h2>
