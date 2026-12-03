@@ -525,31 +525,66 @@ export default function AdminDashboardPage() {
 
         {activeTab === 'users' && (
           <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-3">
-            <h2 className="text-sm font-black text-slate-900">Active Users &amp; Plan Upgrade ({activeUsersList.length})</h2>
-            {activeUsersList.map((u) => {
-              const biz = businesses.find((b) => b.owner_id === u.id || b.user_id === u.id);
-              const displayName = biz?.business_name || biz?.name || u.full_name || u.name || 'User';
-              const status = biz?.subscription_status || 'free';
-              return (
-                <div key={u.id} className="p-3 bg-slate-50 rounded-xl border space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-xs font-black text-slate-900 truncate">{displayName}</p>
-                      <p className="text-[11px] text-slate-500 truncate">{u.phone || u.email || 'No Contact'} • Role: {u.user_type || 'user'}</p>
+            <div className="flex flex-wrap justify-between items-center gap-2">
+              <h2 className="text-sm font-black text-slate-900">Users Management ({users.length})</h2>
+              <input value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search naam, email ya phone..." className="px-3 py-1.5 border rounded-xl text-xs" />
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              {[
+                { id: 'all', label: 'All (' + users.length + ')' },
+                { id: 'customer', label: 'Customers (' + users.filter((x: any) => (x.user_type || 'customer') === 'customer' && !x.business).length + ')' },
+                { id: 'service_provider', label: 'Providers (' + users.filter((x: any) => x.user_type === 'service_provider' || x.business?.business_type === 'service_provider').length + ')' },
+                { id: 'owner', label: 'Owners (' + users.filter((x: any) => x.user_type === 'owner' || x.business?.business_type === 'owner').length + ')' },
+                { id: 'manufacturer', label: 'Manufacturing (' + users.filter((x: any) => x.user_type === 'manufacturer' || x.business?.business_type === 'manufacturer').length + ')' },
+              ].map((tab) => (
+                <button key={tab.id} onClick={() => setUserRoleFilter(tab.id as any)} className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 ${userRoleFilter === tab.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <div className="space-y-2.5">
+              {users
+                .filter((u: any) => {
+                  const role = u.business?.business_type || u.user_type || 'customer';
+                  if (userRoleFilter === 'all') return true;
+                  if (userRoleFilter === 'customer') return role === 'customer' && !u.business;
+                  return role === userRoleFilter;
+                })
+                .filter((u: any) => !userSearch || (u.full_name || '').toLowerCase().includes(userSearch.toLowerCase()) || (u.email || '').toLowerCase().includes(userSearch.toLowerCase()) || (u.phone || '').includes(userSearch))
+                .map((u: any) => {
+                  const effectiveRole = u.user_type === 'customer' ? 'customer' : (u.business?.business_type || u.user_type || 'owner');
+                  const rolePlans = allPlans.filter((p) => (p.role_type || 'owner') === effectiveRole);
+                  const showPlans = rolePlans.length > 0 ? rolePlans : allPlans.filter((p) => (p.role_type || 'owner') === 'owner');
+                  return (
+                    <div key={u.id} className="p-3 border rounded-2xl space-y-2">
+                      <div className="flex justify-between items-start gap-2">
+                        <div>
+                          <p className="text-xs font-black text-slate-900">{u.full_name || 'User'}</p>
+                          <p className="text-[11px] text-slate-500">{u.email || u.phone} • <span className="font-bold uppercase text-indigo-700">{u.business?.business_type || u.user_type || 'customer'}</span></p>
+                          <div className="flex gap-1.5 mt-1.5">
+                            <button onClick={() => handleToggleUserStatus(u)} className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold ${u.is_active === false ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                              {u.is_active === false ? 'Inactive (Activate)' : 'Active'}
+                            </button>
+                            <button onClick={() => handleDeleteUserSafe(u)} className="px-2.5 py-0.5 bg-rose-600 text-white rounded-lg text-[10px] font-extrabold">
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 bg-slate-100 rounded text-[10px] font-extrabold uppercase">
+                          {u.business?.subscription_status || u.subscription_status || 'FREE'}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {showPlans.map((pl: any) => (
+                          <button key={pl.id} onClick={() => handleRolePlanUpgrade(u, pl)} className={`px-2.5 py-1 text-white rounded-lg text-[10px] font-bold ${effectiveRole === 'customer' ? 'bg-blue-600' : 'bg-indigo-600'}`}>
+                            {pl.plan_name} (₹{pl.price})
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}`}>{status.toUpperCase()}</span>
-                  </div>
-                  {biz ? (
-                    <div className="flex gap-1.5 pt-1">
-                      <button type="button" onClick={() => handleQuickUpgrade(biz.id, displayName, 'BASIC_1M|99|30')} className="flex-1 py-1.5 bg-blue-600 text-white rounded-lg text-[11px] font-extrabold">Upgrade 1M (₹99)</button>
-                      <button type="button" onClick={() => handleQuickUpgrade(biz.id, displayName, 'PREMIUM_1Y|799|365')} className="flex-1 py-1.5 bg-amber-500 text-slate-950 rounded-lg text-[11px] font-extrabold">Upgrade Pro 1Y</button>
-                    </div>
-                  ) : (
-                    <p className="text-[10px] text-slate-400">Customer Account (No Business Store)</p>
-                  )}
-                </div>
-              );
-            })}
+                  );
+                })}
+            </div>
           </div>
         )}
 
