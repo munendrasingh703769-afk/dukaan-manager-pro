@@ -31,6 +31,10 @@ function ServicesHubContent() {
 
   const [rateBiz, setRateBiz] = useState<any>(null);
   const [rateStars, setRateStars] = useState(5);
+  const [userProfile, setUserProfile] = useState<any>(null);
+  const [custPlans, setCustPlans] = useState<any[]>([]);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [buyingPlanId, setBuyingPlanId] = useState<string | null>(null);
   const [rateComment, setRateComment] = useState("");
   const [reviewsList, setReviewsList] = useState<any[]>([]);
 
@@ -43,6 +47,13 @@ function ServicesHubContent() {
         const { data: p } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
         prof = p;
         setUserProfile(p);
+      const { data: cPlans } = await supabase
+        .from("subscription_plans")
+        .select("*")
+        .eq("role_type", "customer")
+        .eq("is_active", true)
+        .order("display_order", { ascending: true });
+      if (cPlans) setCustPlans(cPlans);
         if (p) {
           setCustName(p.full_name || "");
           setCustPhone(p.phone || "");
@@ -96,7 +107,41 @@ function ServicesHubContent() {
     })();
   }, []);
 
+  const hasActiveCustomerAccess = () => {
+    if (!userProfile) return false;
+    if (userProfile.subscription_status === "active") return true;
+    if (userProfile.trial_ends_at && new Date(userProfile.trial_ends_at).getTime() > Date.now()) return true;
+    return false;
+  };
+
+  const handleBuyCustomerPlan = async (plan: any) => {
+    if (!userProfile?.id) return alert("Kripya pehle login karein.");
+    setBuyingPlanId(plan.id);
+    try {
+      const endDate = new Date(Date.now() + (plan.duration_days || 30) * 86400000).toISOString();
+      await supabase.from("subscriptions").insert([{
+        owner_id: userProfile.id,
+        plan_code: plan.plan_code,
+        plan_name: plan.plan_name,
+        amount: plan.price,
+        status: "pending",
+        current_period_end: endDate
+      }]);
+      alert("Plan request bhej di gayi hai! Admin approval ke baad booking aur contact unlock ho jayega.");
+      setShowUpgradeModal(false);
+    } catch (err: any) {
+      alert("Error: " + err.message);
+    } finally {
+      setBuyingPlanId(null);
+    }
+  };
+
   const openActionModal = (srv: any, mode: "book" | "quote") => {
+    if (!hasActiveCustomerAccess()) {
+      setDetailItem(null);
+      setShowUpgradeModal(true);
+      return;
+    }
     setDetailItem(null);
     setBookingMode(mode);
     setBookingItem(srv);
@@ -370,6 +415,51 @@ function ServicesHubContent() {
                   Book Now
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CUSTOMER UPGRADE PLAN MODAL (1M, 2M, 3M, 6M, 1Y WITH DISCOUNT) */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-4 w-full max-w-md space-y-3 max-h-[85vh] overflow-y-auto">
+            <div className="flex justify-between items-center border-b pb-2">
+              <div>
+                <h3 className="text-sm font-black text-slate-900">Upgrade Customer Plan</h3>
+                <p className="text-[11px] text-slate-500">Service Booking aur Direct Contact ke liye plan chunein (Shopping & Udhar hamesha Free hai)</p>
+              </div>
+              <button onClick={() => setShowUpgradeModal(false)} className="text-slate-400 font-bold text-base">✕</button>
+            </div>
+            <div className="space-y-2">
+              {custPlans.map((pl) => (
+                <div key={pl.id} className="p-3 rounded-xl border bg-slate-50 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs font-black text-slate-900">{pl.plan_name}</p>
+                      {pl.discount_percent > 0 && (
+                        <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-800 rounded text-[9px] font-extrabold">
+                          {pl.discount_percent}% OFF
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-600">
+                      <span className="font-black text-blue-700 text-sm">₹{pl.price}</span>
+                      {pl.original_price > pl.price && (
+                        <span className="line-through text-slate-400 ml-1.5">₹{pl.original_price}</span>
+                      )}
+                      <span className="ml-1.5 text-slate-500">({pl.duration_days} days)</span>
+                    </p>
+                  </div>
+                  <button
+                    disabled={buyingPlanId === pl.id}
+                    onClick={() => handleBuyCustomerPlan(pl)}
+                    className="px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-extrabold shrink-0"
+                  >
+                    {buyingPlanId === pl.id ? "..." : "Select"}
+                  </button>
+                </div>
+              ))}
             </div>
           </div>
         </div>
