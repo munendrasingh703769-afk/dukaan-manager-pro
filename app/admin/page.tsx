@@ -16,6 +16,8 @@ export default function AdminDashboardPage() {
   const [allBizServices, setAllBizServices] = useState<any[]>([]);
   const [itemRoleFilter, setItemRoleFilter] = useState<'all' | 'service_provider' | 'owner' | 'manufacturer'>('all');
   const [itemSearch, setItemSearch] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'customer' | 'service_provider' | 'owner' | 'manufacturer'>('all');
+  const [userSearch, setUserSearch] = useState('');
 
   const [profiles, setProfiles] = useState<any[]>([]);
   const [businesses, setBusinesses] = useState<any[]>([]);
@@ -365,6 +367,28 @@ export default function AdminDashboardPage() {
     }
     await supabase.from("custom_service_requests").update({ status }).eq("id", req.id);
     loadSecondaryData();
+  };
+
+  const handleToggleUserStatus = async (u: any) => {
+    const nextActive = u.is_active === false ? true : false;
+    await supabase.from('profiles').update({ is_active: nextActive }).eq('id', u.id);
+    if (u.business?.id) {
+      await supabase.from('businesses').update({ is_active: nextActive }).eq('id', u.business.id);
+    }
+    loadAllData();
+  };
+
+  const handleDeleteUserSafe = async (u: any) => {
+    if (!confirm(`Kya aap "${u.full_name || u.email}" ko remove/deactivate karna chahte hain?`)) return;
+    if (u.business?.id) {
+      await supabase.from('businesses').update({ is_active: false }).eq('id', u.business.id);
+    }
+    const { error } = await supabase.from('profiles').delete().eq('id', u.id);
+    if (error) {
+      await supabase.from('profiles').update({ is_active: false }).eq('id', u.id);
+      alert('Is user ke purane records maujood hain, isliye ise Inactive/Suspended kar diya gaya hai.');
+    }
+    loadAllData();
   };
 
   const handleAdminToggleItem = async (table: 'products' | 'services', id: string, current: boolean) => {
