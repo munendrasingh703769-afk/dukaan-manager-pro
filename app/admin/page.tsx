@@ -576,11 +576,24 @@ export default function AdminDashboardPage() {
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-1.5 pt-1">
-                        {showPlans.map((pl: any) => (
-                          <button key={pl.id} onClick={() => handleRolePlanUpgrade(u, pl)} className={`px-2.5 py-1 text-white rounded-lg text-[10px] font-bold ${effectiveRole === 'customer' ? 'bg-blue-600' : 'bg-indigo-600'}`}>
-                            {pl.plan_name} (₹{pl.price})
-                          </button>
-                        ))}
+                        {showPlans.length > 0 && (
+                          <select
+                            defaultValue=""
+                            onChange={(e) => {
+                              const selected = showPlans.find((p: any) => String(p.id) === e.target.value);
+                              if (selected) handleRolePlanUpgrade(u, selected);
+                              e.target.value = "";
+                            }}
+                            className="w-full p-2 border rounded-xl text-[11px] font-bold bg-slate-50 text-slate-800"
+                          >
+                            <option value="">-- Upgrade Plan ({effectiveRole.toUpperCase()}) --</option>
+                            {showPlans.map((pl: any) => (
+                              <option key={pl.id} value={pl.id}>
+                                {pl.plan_name} — ₹{pl.price} ({pl.duration_days} days)
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </div>
                     </div>
                   );
