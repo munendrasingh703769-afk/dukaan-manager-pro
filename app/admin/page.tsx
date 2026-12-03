@@ -11,7 +11,11 @@ export default function AdminDashboardPage() {
   const router = useRouter();
 
   const [authStatus, setAuthStatus] = useState<'checking' | 'allowed' | 'denied'>('checking');
-  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'categories' | 'marketplace' | 'deleted'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'categories' | 'items' | 'marketplace' | 'deleted'>('overview');
+  const [allBizProducts, setAllBizProducts] = useState<any[]>([]);
+  const [allBizServices, setAllBizServices] = useState<any[]>([]);
+  const [itemRoleFilter, setItemRoleFilter] = useState<'all' | 'service_provider' | 'owner' | 'manufacturer'>('all');
+  const [itemSearch, setItemSearch] = useState('');
 
   const [profiles, setProfiles] = useState<any[]>([]);
   const [businesses, setBusinesses] = useState<any[]>([]);
@@ -102,6 +106,13 @@ export default function AdminDashboardPage() {
         if (subCatRes.data) setSubcategories(subCatRes.data);
         if (srvRes.data) setMasterServices(srvRes.data);
         if (reqRes.data) setServiceRequests(reqRes.data);
+      } else if (activeTab === 'items') {
+        const [prodRes, srvRes] = await Promise.all([
+          supabase.from('products').select('*, businesses(id, name, business_type, owner_id)').order('created_at', { ascending: false }),
+          supabase.from('services').select('*, businesses(id, name, business_type, owner_id)').order('created_at', { ascending: false }),
+        ]);
+        if (prodRes.data) setAllBizProducts(prodRes.data);
+        if (srvRes.data) setAllBizServices(srvRes.data);
       } else if (activeTab === 'marketplace') {
         const [ordRes, affRes] = await Promise.all([
           supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(40),
@@ -353,6 +364,21 @@ export default function AdminDashboardPage() {
       }]);
     }
     await supabase.from("custom_service_requests").update({ status }).eq("id", req.id);
+    loadSecondaryData();
+  };
+
+  const handleAdminToggleItem = async (table: 'products' | 'services', id: string, current: boolean) => {
+    await supabase.from(table).update({ is_active: !current }).eq('id', id);
+    loadSecondaryData();
+  };
+
+  const handleAdminDeleteItem = async (table: 'products' | 'services', id: string, name: string) => {
+    if (!confirm(`Kya aap "${name}" ko permanently delete karna chahte hain?`)) return;
+    const { error } = await supabase.from(table).delete().eq('id', id);
+    if (error) {
+      alert('Is item ke orders/bookings maujood hain, isliye ise Inactive kar diya gaya hai.');
+      await supabase.from(table).update({ is_active: false }).eq('id', id);
+    }
     loadSecondaryData();
   };
 
@@ -811,7 +837,96 @@ export default function AdminDashboardPage() {
         )}
 
         
-{activeTab === 'marketplace' && (
+{activeTab === 'items' && (
+          <div className="space-y-4">
+            <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-3">
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <h2 className="text-sm font-black text-slate-900">Provider, Owner & Manufacturing Items Control</h2>
+                <input value={itemSearch} onChange={(e) => setItemSearch(e.target.value)} placeholder="Search item ya business..." className="px-3 py-1.5 border rounded-xl text-xs" />
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto">
+                {[
+                  { id: 'all', label: 'All (3 Roles)' },
+                  { id: 'service_provider', label: 'Service Provider' },
+                  { id: 'owner', label: 'Business Owner' },
+                  { id: 'manufacturer', label: 'Manufacturing Co.' },
+                ].map((r) => (
+                  <button
+                    key={r.id}
+                    onClick={() => setItemRoleFilter(r.id as any)}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 ${itemRoleFilter === r.id ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-2">
+              <h3 className="text-xs font-black text-slate-900">Products / Samaan ({allBizProducts.length})</h3>
+              {allBizProducts
+                .filter((p) => (itemRoleFilter === 'all' || (p.businesses?.business_type || 'owner') === itemRoleFilter))
+                .filter((p) => !itemSearch || (p.name || '').toLowerCase().includes(itemSearch.toLowerCase()) || (p.businesses?.name || '').toLowerCase().includes(itemSearch.toLowerCase()))
+                .map((p) => (
+                  <div key={p.id} className="p-2.5 bg-slate-50 rounded-xl border flex flex-wrap justify-between items-center gap-2 text-xs">
+                    <div>
+                      <p className="font-extrabold text-slate-900">{p.name} — ₹{p.selling_price || p.price || 0}</p>
+                      <p className="text-[10px] text-slate-500">
+                        {p.businesses?.name || 'Business'} • <span className="uppercase font-bold text-indigo-700">{p.businesses?.business_type || 'owner'}</span>
+                      </p>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button
+                        onClick={() => handleAdminToggleItem('products', p.id, p.is_active !== false)}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold ${p.is_active !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
+                      >
+                        {p.is_active !== false ? 'Active' : 'Inactive'}
+                      </button>
+                      <button
+                        onClick={() => handleAdminDeleteItem('products', p.id, p.name)}
+                        className="px-2.5 py-1 bg-rose-600 text-white rounded-lg text-[10px] font-bold"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+
+            <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-2">
+              <h3 className="text-xs font-black text-slate-900">Services ({allBizServices.length})</h3>
+              {allBizServices
+                .filter((s) => (itemRoleFilter === 'all' || (s.businesses?.business_type || 'service_provider') === itemRoleFilter))
+                .filter((s) => !itemSearch || (s.name || '').toLowerCase().includes(itemSearch.toLowerCase()) || (s.businesses?.name || '').toLowerCase().includes(itemSearch.toLowerCase()))
+                .map((s) => (
+                  <div key={s.id} className="p-2.5 bg-slate-50 rounded-xl border flex flex-wrap justify-between items-center gap-2 text-xs">
+                    <div>
+                      <p className="font-extrabold text-slate-900">{s.name} — ₹{s.price || 0}</p>
+                      <p className="text-[10px] text-slate-500">
+                        {s.businesses?.name || 'Provider'} • <span className="uppercase font-bold text-indigo-700">{s.businesses?.business_type || 'service_provider'}</span>
+                      </p>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button
+                        onClick={() => handleAdminToggleItem('services', s.id, s.is_active !== false)}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold ${s.is_active !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}
+                      >
+                        {s.is_active !== false ? 'Active' : 'Inactive'}
+                      </button>
+                      <button
+                        onClick={() => handleAdminDeleteItem('services', s.id, s.name)}
+                        className="px-2.5 py-1 bg-rose-600 text-white rounded-lg text-[10px] font-bold"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'marketplace' && (
           <div className="space-y-4">
             <form onSubmit={handleAddAffiliate} className="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
               <h2 className="text-sm font-black text-slate-900">Add Affiliate Product (Amazon/Flipkart)</h2>

@@ -24,7 +24,7 @@ export default function CustomerShopPage() {
       if (cats) setCategories(cats);
 
       // 2. Fetch Products
-      const { data: prods } = await supabase.from('products').select(`*, businesses(name, city, id)`).gt('stock', 0);
+      const { data: prods } = await supabase.from('products').select(`*, businesses(name, city, id).eq('is_active', true)`).gt('stock', 0);
       if (prods) setProducts(prods);
       setLoading(false);
     };
