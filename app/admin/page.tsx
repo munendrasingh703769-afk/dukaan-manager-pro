@@ -457,6 +457,7 @@ export default function AdminDashboardPage() {
           <button type="button" onClick={() => setActiveTab('overview')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${activeTab === 'overview' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Overview &amp; Plans</button>
           <button type="button" onClick={() => setActiveTab('users')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${activeTab === 'users' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Active Users ({activeUsersList.length})</button>
           <button type="button" onClick={() => setActiveTab('categories')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${activeTab === 'categories' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Categories &amp; Photos</button>
+          <button type="button" onClick={() => setActiveTab('items')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${activeTab === 'items' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>3 Roles Items</button>
           <button type="button" onClick={() => setActiveTab('marketplace')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${activeTab === 'marketplace' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Marketplace &amp; Revenue</button>
           <button type="button" onClick={() => setActiveTab('deleted')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${activeTab === 'deleted' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Deleted</button>
         </div>
