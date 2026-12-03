@@ -527,16 +527,16 @@ export default function AdminDashboardPage() {
         {activeTab === 'users' && (
           <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-3">
             <div className="flex flex-wrap justify-between items-center gap-2">
-              <h2 className="text-sm font-black text-slate-900">Users Management ({(usersList || []).length})</h2>
+              <h2 className="text-sm font-black text-slate-900">Users Management ({(activeUsersList || []).length})</h2>
               <input value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search naam, email ya phone..." className="px-3 py-1.5 border rounded-xl text-xs" />
             </div>
             <div className="flex gap-1.5 overflow-x-auto pb-1">
               {[
-                { id: 'all', label: 'All (' + (usersList || []).length + ')' },
-                { id: 'customer', label: 'Customers (' + (usersList || []).filter((x: any) => (x.user_type || 'customer') === 'customer' && !x.business).length + ')' },
-                { id: 'service_provider', label: 'Providers (' + (usersList || []).filter((x: any) => x.user_type === 'service_provider' || x.business?.business_type === 'service_provider').length + ')' },
-                { id: 'owner', label: 'Owners (' + (usersList || []).filter((x: any) => x.user_type === 'owner' || x.business?.business_type === 'owner').length + ')' },
-                { id: 'manufacturer', label: 'Manufacturing (' + (usersList || []).filter((x: any) => x.user_type === 'manufacturer' || x.business?.business_type === 'manufacturer').length + ')' },
+                { id: 'all', label: 'All (' + (activeUsersList || []).length + ')' },
+                { id: 'customer', label: 'Customers (' + (activeUsersList || []).filter((x: any) => (x.user_type || 'customer') === 'customer' && !x.business).length + ')' },
+                { id: 'service_provider', label: 'Providers (' + (activeUsersList || []).filter((x: any) => x.user_type === 'service_provider' || x.business?.business_type === 'service_provider').length + ')' },
+                { id: 'owner', label: 'Owners (' + (activeUsersList || []).filter((x: any) => x.user_type === 'owner' || x.business?.business_type === 'owner').length + ')' },
+                { id: 'manufacturer', label: 'Manufacturing (' + (activeUsersList || []).filter((x: any) => x.user_type === 'manufacturer' || x.business?.business_type === 'manufacturer').length + ')' },
               ].map((tab) => (
                 <button key={tab.id} onClick={() => setUserRoleFilter(tab.id as any)} className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 ${userRoleFilter === tab.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>
                   {tab.label}
@@ -544,7 +544,7 @@ export default function AdminDashboardPage() {
               ))}
             </div>
             <div className="space-y-2.5">
-              {(usersList || [])
+              {(activeUsersList || [])
                 .filter((u: any) => {
                   const role = u.business?.business_type || u.user_type || 'customer';
                   if (userRoleFilter === 'all') return true;
