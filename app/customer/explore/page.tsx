@@ -14,7 +14,6 @@ function ServicesHubContent() {
   const [services, setServices] = useState<any[]>([]);
   const [selectedCat, setSelectedCat] = useState<string>(initialCat);
   const [search, setSearch] = useState<string>(initialQ);
-  const [userProfile, setUserProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   const [detailItem, setDetailItem] = useState<any>(null);
