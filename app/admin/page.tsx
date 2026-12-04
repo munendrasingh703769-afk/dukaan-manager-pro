@@ -372,22 +372,31 @@ export default function AdminDashboardPage() {
   const handleToggleUserStatus = async (u: any) => {
     const nextActive = u.is_active === false ? true : false;
     await supabase.from('profiles').update({ is_active: nextActive }).eq('id', u.id);
-    if (u.business?.id) {
-      await supabase.from('businesses').update({ is_active: nextActive }).eq('id', u.business.id);
-    }
+    const biz = (businesses || []).find((b: any) => b.owner_id === u.id);
+    if (biz?.id) await supabase.from('businesses').update({ is_active: nextActive }).eq('id', biz.id);
     loadAllData();
   };
 
   const handleDeleteUserSafe = async (u: any) => {
-    if (!confirm(`Kya aap "${u.full_name || u.email}" ko remove/deactivate karna chahte hain?`)) return;
-    if (u.business?.id) {
-      await supabase.from('businesses').update({ is_active: false }).eq('id', u.business.id);
-    }
+    if (!confirm('Kya aap "' + (u.full_name || u.email || 'User') + '" ko delete/deactivate karna chahte hain?')) return;
+    const biz = (businesses || []).find((b: any) => b.owner_id === u.id);
+    if (biz?.id) await supabase.from('businesses').update({ is_active: false }).eq('id', biz.id);
     const { error } = await supabase.from('profiles').delete().eq('id', u.id);
     if (error) {
       await supabase.from('profiles').update({ is_active: false }).eq('id', u.id);
-      alert('Is user ke purane records maujood hain, isliye ise Inactive/Suspended kar diya gaya hai.');
+      alert('Purane records hone ke karan user ko Inactive kar diya gaya hai.');
     }
+    loadAllData();
+  };
+
+  const handleRolePlanUpgrade = async (userObj: any, plan: any) => {
+    const endDate = new Date(Date.now() + (plan.duration_days || 30) * 86400000).toISOString();
+    const biz = (businesses || []).find((b: any) => b.owner_id === userObj.id);
+    if (biz?.id) {
+      await supabase.from('businesses').update({ subscription_status: 'active', subscription_plan: plan.plan_code, trial_ends_at: endDate }).eq('id', biz.id);
+    }
+    await supabase.from('profiles').update({ subscription_status: 'active', subscription_plan: plan.plan_code, trial_ends_at: endDate }).eq('id', userObj.id);
+    await supabase.from('subscriptions').insert([{ owner_id: userObj.id, plan_code: plan.plan_code, plan_name: plan.plan_name, amount: plan.price, status: 'active', current_period_end: endDate }]);
     loadAllData();
   };
 
@@ -527,33 +536,35 @@ export default function AdminDashboardPage() {
         {activeTab === 'users' && (
           <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-3">
             <div className="flex flex-wrap justify-between items-center gap-2">
-              <h2 className="text-sm font-black text-slate-900">Users Management ({(activeUsersList || []).length})</h2>
+              <h2 className="text-sm font-black text-slate-900">Users Management ({activeUsersList.length})</h2>
               <input value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search naam, email ya phone..." className="px-3 py-1.5 border rounded-xl text-xs" />
             </div>
             <div className="flex gap-1.5 overflow-x-auto pb-1">
               {[
-                { id: 'all', label: 'All (' + (activeUsersList || []).length + ')' },
-                { id: 'customer', label: 'Customers (' + (activeUsersList || []).filter((x: any) => (x.user_type || 'customer') === 'customer' && !x.business).length + ')' },
-                { id: 'service_provider', label: 'Providers (' + (activeUsersList || []).filter((x: any) => x.user_type === 'service_provider' || x.business?.business_type === 'service_provider').length + ')' },
-                { id: 'owner', label: 'Owners (' + (activeUsersList || []).filter((x: any) => x.user_type === 'owner' || x.business?.business_type === 'owner').length + ')' },
-                { id: 'manufacturer', label: 'Manufacturing (' + (activeUsersList || []).filter((x: any) => x.user_type === 'manufacturer' || x.business?.business_type === 'manufacturer').length + ')' },
+                { id: 'all', label: 'All (' + activeUsersList.length + ')' },
+                { id: 'customer', label: 'Customers' },
+                { id: 'service_provider', label: 'Providers' },
+                { id: 'owner', label: 'Owners' },
+                { id: 'manufacturer', label: 'Manufacturing' },
               ].map((tab) => (
-                <button key={tab.id} onClick={() => setUserRoleFilter(tab.id as any)} className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 ${userRoleFilter === tab.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>
+                <button key={tab.id} type="button" onClick={() => setUserRoleFilter(tab.id as any)} className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 ${userRoleFilter === tab.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>
                   {tab.label}
                 </button>
               ))}
             </div>
             <div className="space-y-2.5">
-              {(activeUsersList || [])
+              {activeUsersList
                 .filter((u: any) => {
-                  const role = u.business?.business_type || u.user_type || 'customer';
+                  const biz = (businesses || []).find((b: any) => b.owner_id === u.id);
+                  const role = biz?.business_type || u.user_type || 'customer';
                   if (userRoleFilter === 'all') return true;
-                  if (userRoleFilter === 'customer') return role === 'customer' && !u.business;
+                  if (userRoleFilter === 'customer') return role === 'customer' && !biz;
                   return role === userRoleFilter;
                 })
                 .filter((u: any) => !userSearch || (u.full_name || '').toLowerCase().includes(userSearch.toLowerCase()) || (u.email || '').toLowerCase().includes(userSearch.toLowerCase()) || (u.phone || '').includes(userSearch))
                 .map((u: any) => {
-                  const effectiveRole = u.user_type === 'customer' ? 'customer' : (u.business?.business_type || u.user_type || 'owner');
+                  const biz = (businesses || []).find((b: any) => b.owner_id === u.id);
+                  const effectiveRole = u.user_type === 'customer' && !biz ? 'customer' : (biz?.business_type || u.user_type || 'owner');
                   const rolePlans = (allPlans || []).filter((p: any) => (p.role_type || 'owner') === effectiveRole);
                   const showPlans = rolePlans.length > 0 ? rolePlans : (allPlans || []).filter((p: any) => (p.role_type || 'owner') === 'owner');
                   return (
@@ -561,18 +572,18 @@ export default function AdminDashboardPage() {
                       <div className="flex justify-between items-start gap-2">
                         <div>
                           <p className="text-xs font-black text-slate-900">{u.full_name || 'User'}</p>
-                          <p className="text-[11px] text-slate-500">{u.email || u.phone} • <span className="font-bold uppercase text-indigo-700">{u.business?.business_type || u.user_type || 'customer'}</span></p>
+                          <p className="text-[11px] text-slate-500">{u.email || u.phone || ''} • <span className="font-bold uppercase text-indigo-700">{effectiveRole}</span></p>
                           <div className="flex gap-1.5 mt-1.5">
-                            <button onClick={() => handleToggleUserStatus(u)} className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold ${u.is_active === false ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                            <button type="button" onClick={() => handleToggleUserStatus(u)} className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold ${u.is_active === false ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
                               {u.is_active === false ? 'Inactive (Activate)' : 'Active'}
                             </button>
-                            <button onClick={() => handleDeleteUserSafe(u)} className="px-2.5 py-0.5 bg-rose-600 text-white rounded-lg text-[10px] font-extrabold">
+                            <button type="button" onClick={() => handleDeleteUserSafe(u)} className="px-2.5 py-0.5 bg-rose-600 text-white rounded-lg text-[10px] font-extrabold">
                               Delete
                             </button>
                           </div>
                         </div>
                         <span className="px-2 py-0.5 bg-slate-100 rounded text-[10px] font-extrabold uppercase">
-                          {u.business?.subscription_status || u.subscription_status || 'FREE'}
+                          {biz?.subscription_status || u.subscription_status || 'FREE'}
                         </span>
                       </div>
                       {showPlans.length > 0 && (
