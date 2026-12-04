@@ -18,6 +18,7 @@ export default function AdminDashboardPage() {
   const [itemSearch, setItemSearch] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'customer' | 'service_provider' | 'owner' | 'manufacturer'>('all');
   const [userSearch, setUserSearch] = useState('');
+  const [upgradeModalUser, setUpgradeModalUser] = useState<any | null>(null);
 
   const [profiles, setProfiles] = useState<any[]>([]);
   const [businesses, setBusinesses] = useState<any[]>([]);
@@ -552,62 +553,70 @@ export default function AdminDashboardPage() {
                 </button>
               ))}
             </div>
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {activeUsersList
                 .filter((u: any) => {
-                  const biz = (businesses || []).find((b: any) => b.owner_id === u.id);
-                  const role = biz?.business_type || u.user_type || 'customer';
+                  const biz = businesses.find((b: any) => b.owner_id === u.id);
+                  const role = String(biz?.business_type || u.user_type || 'customer');
                   if (userRoleFilter === 'all') return true;
                   if (userRoleFilter === 'customer') return role === 'customer' && !biz;
                   return role === userRoleFilter;
                 })
-                .filter((u: any) => !userSearch || (u.full_name || '').toLowerCase().includes(userSearch.toLowerCase()) || (u.email || '').toLowerCase().includes(userSearch.toLowerCase()) || (u.phone || '').includes(userSearch))
+                .filter((u: any) => {
+                  if (!userSearch) return true;
+                  const q = userSearch.toLowerCase();
+                  return String(u.full_name || '').toLowerCase().includes(q) || String(u.email || '').toLowerCase().includes(q) || String(u.phone || '').includes(q);
+                })
+                .slice(0, 60)
                 .map((u: any) => {
-                  const biz = (businesses || []).find((b: any) => b.owner_id === u.id);
-                  const effectiveRole = u.user_type === 'customer' && !biz ? 'customer' : (biz?.business_type || u.user_type || 'owner');
-                  const rolePlans = (allPlans || []).filter((p: any) => (p.role_type || 'owner') === effectiveRole);
-                  const showPlans = rolePlans.length > 0 ? rolePlans : (allPlans || []).filter((p: any) => (p.role_type || 'owner') === 'owner');
+                  const biz = businesses.find((b: any) => b.owner_id === u.id);
+                  const effectiveRole = u.user_type === 'customer' && !biz ? 'customer' : String(biz?.business_type || u.user_type || 'owner');
                   return (
-                    <div key={u.id} className="p-3 border rounded-2xl space-y-2">
-                      <div className="flex justify-between items-start gap-2">
-                        <div>
-                          <p className="text-xs font-black text-slate-900">{u.full_name || 'User'}</p>
-                          <p className="text-[11px] text-slate-500">{u.email || u.phone || ''} • <span className="font-bold uppercase text-indigo-700">{effectiveRole}</span></p>
-                          <div className="flex gap-1.5 mt-1.5">
-                            <button type="button" onClick={() => handleToggleUserStatus(u)} className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold ${u.is_active === false ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
-                              {u.is_active === false ? 'Inactive (Activate)' : 'Active'}
-                            </button>
-                            <button type="button" onClick={() => handleDeleteUserSafe(u)} className="px-2.5 py-0.5 bg-rose-600 text-white rounded-lg text-[10px] font-extrabold">
-                              Delete
-                            </button>
-                          </div>
-                        </div>
-                        <span className="px-2 py-0.5 bg-slate-100 rounded text-[10px] font-extrabold uppercase">
-                          {biz?.subscription_status || u.subscription_status || 'FREE'}
-                        </span>
+                    <div key={String(u.id)} className="p-3 border rounded-2xl flex flex-wrap justify-between items-center gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-black text-slate-900 truncate">{String(u.full_name || 'User')}</p>
+                        <p className="text-[11px] text-slate-500 truncate">{String(u.email || u.phone || '')} • <span className="font-bold uppercase text-indigo-700">{effectiveRole}</span></p>
                       </div>
-                      {showPlans.length > 0 && (
-                        <select
-                          defaultValue=""
-                          onChange={(e) => {
-                            const selected = showPlans.find((p: any) => String(p.id) === e.target.value);
-                            if (selected) handleRolePlanUpgrade(u, selected);
-                            e.target.value = "";
-                          }}
-                          className="w-full p-2 border rounded-xl text-[11px] font-bold bg-slate-50 text-slate-800"
-                        >
-                          <option value="">-- Upgrade Plan ({effectiveRole.toUpperCase()}) --</option>
-                          {showPlans.map((pl: any) => (
-                            <option key={pl.id} value={pl.id}>
-                              {pl.plan_name} — ₹{pl.price} ({pl.duration_days} days)
-                            </option>
-                          ))}
-                        </select>
-                      )}
+                      <div className="flex flex-wrap gap-1.5">
+                        <button type="button" onClick={() => handleToggleUserStatus(u)} className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold ${u.is_active === false ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                          {u.is_active === false ? 'Inactive' : 'Active'}
+                        </button>
+                        <button type="button" onClick={() => setUpgradeModalUser({ user: u, role: effectiveRole })} className="px-2.5 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-extrabold">
+                          Upgrade
+                        </button>
+                        <button type="button" onClick={() => handleDeleteUserSafe(u)} className="px-2.5 py-1 bg-rose-600 text-white rounded-lg text-[10px] font-extrabold">
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
             </div>
+
+            {upgradeModalUser && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-2.5">
+                  <div className="flex justify-between items-center border-b pb-2">
+                    <h3 className="text-xs font-black">Upgrade: {String(upgradeModalUser.user.full_name || 'User')} ({upgradeModalUser.role.toUpperCase()})</h3>
+                    <button type="button" onClick={() => setUpgradeModalUser(null)} className="text-slate-400 font-bold">✕</button>
+                  </div>
+                  {(allPlans.filter((p: any) => (p.role_type || 'owner') === upgradeModalUser.role).length > 0
+                    ? allPlans.filter((p: any) => (p.role_type || 'owner') === upgradeModalUser.role)
+                    : allPlans.filter((p: any) => (p.role_type || 'owner') === 'owner')
+                  ).map((pl: any) => (
+                    <button
+                      key={String(pl.id)}
+                      type="button"
+                      onClick={() => { handleRolePlanUpgrade(upgradeModalUser.user, pl); setUpgradeModalUser(null); }}
+                      className="w-full p-2.5 border rounded-xl text-left flex justify-between items-center bg-slate-50 hover:bg-blue-50 text-xs font-bold"
+                    >
+                      <span>{String(pl.plan_name)} ({pl.duration_days}d)</span>
+                      <span className="text-blue-700 font-black">₹{pl.price}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
