@@ -546,7 +546,7 @@ export default function AdminDashboardPage() {
                 { id: 'customer', label: 'Customers' },
                 { id: 'service_provider', label: 'Providers' },
                 { id: 'owner', label: 'Owners' },
-                { id: 'manufacturer', label: 'Mfg / Factory' },
+                { id: 'manufacturer', label: 'Factory' },
               ].map((tab) => (
                 <button key={tab.id} type="button" onClick={() => setUserRoleFilter(tab.id as any)} className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 ${userRoleFilter === tab.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>
                   {tab.label}
@@ -557,14 +557,26 @@ export default function AdminDashboardPage() {
               {activeUsersList
                 .filter((u: any) => {
                   const biz = businesses.find((b: any) => b.owner_id === u.id);
-                  const rawRole = String(biz?.business_type || u.user_type || 'customer').toLowerCase();
-                  if (rawRole === 'admin') return false;
+                  const uType = String(u.user_type || '').toLowerCase();
+                  const bType = String(biz?.business_type || '').toLowerCase();
+                  if (uType === 'admin' || bType === 'admin') return false;
+
                   if (userRoleFilter === 'all') return true;
-                  if (userRoleFilter === 'customer') return rawRole === 'customer' && !biz;
-                  if (userRoleFilter === 'service_provider') return rawRole.includes('provider');
-                  if (userRoleFilter === 'owner') return rawRole === 'owner' || rawRole.includes('shop') || rawRole.includes('retail');
-                  if (userRoleFilter === 'manufacturer') return rawRole.includes('manufactur');
-                  return rawRole === userRoleFilter;
+                  if (userRoleFilter === 'customer') {
+                    return (uType === 'customer' || (!uType && !biz)) && !biz;
+                  }
+                  if (userRoleFilter === 'service_provider') {
+                    return uType.includes('provider') || bType.includes('provider');
+                  }
+                  if (userRoleFilter === 'manufacturer') {
+                    return uType.includes('manufactur') || bType.includes('manufactur');
+                  }
+                  if (userRoleFilter === 'owner') {
+                    const isProv = uType.includes('provider') || bType.includes('provider');
+                    const isMfg = uType.includes('manufactur') || bType.includes('manufactur');
+                    return !isProv && !isMfg && (uType === 'owner' || Boolean(biz));
+                  }
+                  return true;
                 })
                 .filter((u: any) => {
                   if (!userSearch) return true;
@@ -574,8 +586,9 @@ export default function AdminDashboardPage() {
                 .slice(0, 60)
                 .map((u: any) => {
                   const biz = businesses.find((b: any) => b.owner_id === u.id);
-                  const rawR = String(biz?.business_type || u.user_type || 'customer').toLowerCase();
-                  const effectiveRole = rawR === 'customer' && !biz ? 'customer' : rawR.includes('provider') ? 'service_provider' : rawR.includes('manufactur') ? 'manufacturer' : 'owner';
+                  const uT = String(u.user_type || '').toLowerCase();
+                  const bT = String(biz?.business_type || '').toLowerCase();
+                  const effectiveRole = (uT.includes('provider') || bT.includes('provider')) ? 'service_provider' : (uT.includes('manufactur') || bT.includes('manufactur')) ? 'manufacturer' : (uT === 'owner' || biz) ? 'owner' : 'customer';
                   return (
                     <div key={String(u.id)} className="p-3 border rounded-2xl flex flex-wrap justify-between items-center gap-2">
                       <div className="min-w-0">
