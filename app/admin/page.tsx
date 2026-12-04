@@ -592,7 +592,6 @@ export default function AdminDashboardPage() {
                   );
                 })}
             </div>
-
             {upgradeModalUser && (
               <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
                 <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-2.5">
@@ -620,7 +619,8 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {activeTab === 'categories' && (
+        
+{activeTab === 'categories' && (
           <div className="space-y-4">
             <div className="flex gap-1.5 overflow-x-auto bg-white p-1.5 rounded-2xl shadow-sm">
               <button onClick={() => setCatSubTab('manage')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${catSubTab === 'manage' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}>
