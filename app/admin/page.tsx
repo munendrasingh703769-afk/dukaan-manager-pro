@@ -372,22 +372,25 @@ export default function AdminDashboardPage() {
 
   const handleToggleUserStatus = async (u: any) => {
     const nextActive = u.is_active === false ? true : false;
+    setProfiles((prev: any[]) => prev.map((p: any) => (p.id === u.id ? { ...p, is_active: nextActive } : p)));
     await supabase.from('profiles').update({ is_active: nextActive }).eq('id', u.id);
     const biz = (businesses || []).find((b: any) => b.owner_id === u.id);
     if (biz?.id) await supabase.from('businesses').update({ is_active: nextActive }).eq('id', biz.id);
-    loadAllData();
   };
 
   const handleDeleteUserSafe = async (u: any) => {
-    if (!confirm('Kya aap "' + (u.full_name || u.email || 'User') + '" ko delete/deactivate karna chahte hain?')) return;
+    if (!confirm('Kya aap "' + (u.full_name || u.email || 'User') + '" ko delete karna chahte hain?')) return;
+    // 1. Turant screen se hatayein (Instant UI update)
+    setProfiles((prev: any[]) => prev.filter((p: any) => p.id !== u.id));
+    setDeletedAccounts((prev: any[]) => [{ ...u, is_deleted: true }, ...prev]);
+
+    // 2. Database me delete ya soft-delete (is_deleted: true) karein
     const biz = (businesses || []).find((b: any) => b.owner_id === u.id);
     if (biz?.id) await supabase.from('businesses').update({ is_active: false }).eq('id', biz.id);
     const { error } = await supabase.from('profiles').delete().eq('id', u.id);
     if (error) {
-      await supabase.from('profiles').update({ is_active: false }).eq('id', u.id);
-      alert('Purane records hone ke karan user ko Inactive kar diya gaya hai.');
+      await supabase.from('profiles').update({ is_deleted: true, is_active: false }).eq('id', u.id);
     }
-    loadAllData();
   };
 
   const handleRolePlanUpgrade = async (userObj: any, plan: any) => {
