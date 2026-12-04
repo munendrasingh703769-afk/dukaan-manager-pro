@@ -546,7 +546,7 @@ export default function AdminDashboardPage() {
                 { id: 'customer', label: 'Customers' },
                 { id: 'service_provider', label: 'Providers' },
                 { id: 'owner', label: 'Owners' },
-                { id: 'manufacturer', label: 'Manufacturing' },
+                { id: 'manufacturer', label: 'Mfg / Factory' },
               ].map((tab) => (
                 <button key={tab.id} type="button" onClick={() => setUserRoleFilter(tab.id as any)} className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 ${userRoleFilter === tab.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}>
                   {tab.label}
@@ -557,10 +557,14 @@ export default function AdminDashboardPage() {
               {activeUsersList
                 .filter((u: any) => {
                   const biz = businesses.find((b: any) => b.owner_id === u.id);
-                  const role = String(biz?.business_type || u.user_type || 'customer');
+                  const rawRole = String(biz?.business_type || u.user_type || 'customer').toLowerCase();
+                  if (rawRole === 'admin') return false;
                   if (userRoleFilter === 'all') return true;
-                  if (userRoleFilter === 'customer') return role === 'customer' && !biz;
-                  return role === userRoleFilter;
+                  if (userRoleFilter === 'customer') return rawRole === 'customer' && !biz;
+                  if (userRoleFilter === 'service_provider') return rawRole.includes('provider');
+                  if (userRoleFilter === 'owner') return rawRole === 'owner' || rawRole.includes('shop') || rawRole.includes('retail');
+                  if (userRoleFilter === 'manufacturer') return rawRole.includes('manufactur');
+                  return rawRole === userRoleFilter;
                 })
                 .filter((u: any) => {
                   if (!userSearch) return true;
@@ -570,7 +574,8 @@ export default function AdminDashboardPage() {
                 .slice(0, 60)
                 .map((u: any) => {
                   const biz = businesses.find((b: any) => b.owner_id === u.id);
-                  const effectiveRole = u.user_type === 'customer' && !biz ? 'customer' : String(biz?.business_type || u.user_type || 'owner');
+                  const rawR = String(biz?.business_type || u.user_type || 'customer').toLowerCase();
+                  const effectiveRole = rawR === 'customer' && !biz ? 'customer' : rawR.includes('provider') ? 'service_provider' : rawR.includes('manufactur') ? 'manufacturer' : 'owner';
                   return (
                     <div key={String(u.id)} className="p-3 border rounded-2xl flex flex-wrap justify-between items-center gap-2">
                       <div className="min-w-0">
