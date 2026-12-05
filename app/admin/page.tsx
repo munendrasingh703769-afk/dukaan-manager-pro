@@ -19,6 +19,7 @@ export default function AdminDashboardPage() {
   const [userRoleFilter, setUserRoleFilter] = useState<'all' | 'customer' | 'service_provider' | 'owner' | 'manufacturer'>('all');
   const [userSearch, setUserSearch] = useState('');
   const [upgradeModalUser, setUpgradeModalUser] = useState<any | null>(null);
+  const [allPlans, setAllPlans] = useState<any[]>([]);
 
   const [profiles, setProfiles] = useState<any[]>([]);
   const [businesses, setBusinesses] = useState<any[]>([]);
@@ -91,6 +92,8 @@ export default function AdminDashboardPage() {
         supabase.from('subscriptions').select('*').order('created_at', { ascending: false }).limit(60),
       ]);
       if (profRes.data) setProfiles(profRes.data);
+      const { data: spData } = await supabase.from('subscription_plans').select('*').eq('is_active', true).order('display_order', { ascending: true });
+      if (spData) setAllPlans(spData);
       if (bizRes.data) setBusinesses(bizRes.data);
       if (subRes.data) setSubscriptions(subRes.data);
     } catch (e) { console.error(e); }
