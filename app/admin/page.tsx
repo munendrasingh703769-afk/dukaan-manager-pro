@@ -434,7 +434,7 @@ export default function AdminDashboardPage() {
   const activePlansCount = subscriptions.filter((s) => s.status === 'active').length;
   const pendingCount = subscriptions.filter((s) => s.status === 'pending').length;
   const totalRevenue = subscriptions.filter((s) => s.status === 'active').reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
-  const activeUsersList = profiles.filter((p) => !p.is_deleted);
+  const activeUsersList = profiles.filter((p) => !p.is_deleted && String(p.user_type || '').toLowerCase() !== 'admin');
 
   return (
     <div className="min-h-screen bg-slate-50 pb-12">
@@ -613,35 +613,47 @@ export default function AdminDashboardPage() {
                   );
                 })}
             </div>
-            {upgradeModalUser && (
-              <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-                <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-2.5">
-                  <div className="flex justify-between items-center border-b pb-2">
-                    <h3 className="text-xs font-black">Upgrade: {String(upgradeModalUser.user.full_name || 'User')} ({upgradeModalUser.role.toUpperCase()})</h3>
-                    <button type="button" onClick={() => setUpgradeModalUser(null)} className="text-slate-400 font-bold">✕</button>
+            {upgradeModalUser && (() => {
+              const role = String(upgradeModalUser.role || 'owner').toLowerCase();
+              const safePlans = Array.isArray(allPlans) ? allPlans : [];
+              const matchingPlans = role === 'manufacturer'
+                ? []
+                : role === 'customer'
+                ? safePlans.filter((p: any) => String(p.role_type || '').toLowerCase() === 'customer')
+                : safePlans.filter((p: any) => String(p.role_type || 'owner').toLowerCase() !== 'customer');
+
+              return (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                  <div className="bg-white rounded-2xl p-4 w-full max-w-sm space-y-2.5">
+                    <div className="flex justify-between items-center border-b pb-2">
+                      <h3 className="text-xs font-black">Upgrade: {String(upgradeModalUser.user?.full_name || 'User')} ({role.toUpperCase()})</h3>
+                      <button type="button" onClick={() => setUpgradeModalUser(null)} className="text-slate-400 font-bold text-sm">✕</button>
+                    </div>
+                    {role === 'manufacturer' ? (
+                      <p className="text-xs text-slate-600 py-3 text-center font-semibold">Manufacturing plans baad me add kiye jayenge.</p>
+                    ) : matchingPlans.length === 0 ? (
+                      <p className="text-xs text-slate-500 py-3 text-center">Is role ke liye koi active plan database me nahi mila.</p>
+                    ) : (
+                      matchingPlans.map((pl: any) => (
+                        <button
+                          key={String(pl.id)}
+                          type="button"
+                          onClick={() => { handleRolePlanUpgrade(upgradeModalUser.user, pl); setUpgradeModalUser(null); }}
+                          className="w-full p-2.5 border rounded-xl text-left flex justify-between items-center bg-slate-50 hover:bg-blue-50 text-xs font-bold"
+                        >
+                          <span>{String(pl.plan_name || pl.plan_code || 'Plan')} ({pl.duration_days || 30}d)</span>
+                          <span className="text-blue-700 font-black">₹{pl.price || 0}</span>
+                        </button>
+                      ))
+                    )}
                   </div>
-                  {(allPlans.filter((p: any) => (p.role_type || 'owner') === upgradeModalUser.role).length > 0
-                    ? allPlans.filter((p: any) => (p.role_type || 'owner') === upgradeModalUser.role)
-                    : allPlans.filter((p: any) => (p.role_type || 'owner') === 'owner')
-                  ).map((pl: any) => (
-                    <button
-                      key={String(pl.id)}
-                      type="button"
-                      onClick={() => { handleRolePlanUpgrade(upgradeModalUser.user, pl); setUpgradeModalUser(null); }}
-                      className="w-full p-2.5 border rounded-xl text-left flex justify-between items-center bg-slate-50 hover:bg-blue-50 text-xs font-bold"
-                    >
-                      <span>{String(pl.plan_name)} ({pl.duration_days}d)</span>
-                      <span className="text-blue-700 font-black">₹{pl.price}</span>
-                    </button>
-                  ))}
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         )}
 
-        
-{activeTab === 'categories' && (
+        {activeTab === 'categories' && (
           <div className="space-y-4">
             <div className="flex gap-1.5 overflow-x-auto bg-white p-1.5 rounded-2xl shadow-sm">
               <button onClick={() => setCatSubTab('manage')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${catSubTab === 'manage' ? 'bg-slate-900 text-white' : 'text-slate-600'}`}>
