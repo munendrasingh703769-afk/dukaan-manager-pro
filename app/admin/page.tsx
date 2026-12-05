@@ -397,14 +397,52 @@ export default function AdminDashboardPage() {
   };
 
   const handleRolePlanUpgrade = async (userObj: any, plan: any) => {
-    const endDate = new Date(Date.now() + (plan.duration_days || 30) * 86400000).toISOString();
-    const biz = (businesses || []).find((b: any) => b.owner_id === userObj.id);
-    if (biz?.id) {
-      await supabase.from('businesses').update({ subscription_status: 'active', subscription_plan: plan.plan_code, trial_ends_at: endDate }).eq('id', biz.id);
+    if (!confirm('Kya aap "' + (userObj.full_name || userObj.email || 'User') + '" ke liye "' + plan.plan_name + ' (₹' + plan.price + ')" activate karna chahte hain?')) return;
+    try {
+      const endDate = new Date(Date.now() + (plan.duration_days || 30) * 86400000).toISOString();
+      const biz = (businesses || []).find((b: any) => b.owner_id === userObj.id);
+      if (biz?.id) {
+        const { error: bizErr } = await supabase.from('businesses').update({
+          subscription_status: 'active',
+          subscription_plan: plan.plan_code,
+          trial_ends_at: endDate,
+          is_active: true
+        }).eq('id', biz.id);
+        if (bizErr) console.warn('Biz update:', bizErr.message);
+      }
+
+      const { error: profErr } = await supabase.from('profiles').update({
+        subscription_status: 'active',
+        subscription_plan: plan.plan_code,
+        trial_ends_at: endDate,
+        is_active: true
+      }).eq('id', userObj.id);
+
+      if (profErr) {
+        alert('Database Error: ' + profErr.message);
+        return;
+      }
+
+      await supabase.from('subscriptions').insert([{
+        owner_id: userObj.id,
+        plan_code: plan.plan_code,
+        plan_name: plan.plan_name,
+        amount: plan.price,
+        status: 'active',
+        current_period_end: endDate
+      }]);
+
+      // Instant UI Update
+      setProfiles((prev: any[]) => prev.map((p: any) => p.id === userObj.id ? { ...p, subscription_status: 'active', subscription_plan: plan.plan_code, trial_ends_at: endDate } : p));
+      if (biz?.id) {
+        setBusinesses((prev: any[]) => prev.map((b: any) => b.id === biz.id ? { ...b, subscription_status: 'active', subscription_plan: plan.plan_code, trial_ends_at: endDate } : b));
+      }
+
+      alert('✅ Success! "' + plan.plan_name + '" (' + (plan.duration_days || 30) + ' days) activate ho gaya hai!');
+      loadAllData();
+    } catch (err: any) {
+      alert('Error: ' + (err?.message || 'Plan activate nahi ho paya'));
     }
-    await supabase.from('profiles').update({ subscription_status: 'active', subscription_plan: plan.plan_code, trial_ends_at: endDate }).eq('id', userObj.id);
-    await supabase.from('subscriptions').insert([{ owner_id: userObj.id, plan_code: plan.plan_code, plan_name: plan.plan_name, amount: plan.price, status: 'active', current_period_end: endDate }]);
-    loadAllData();
   };
 
   const handleAdminToggleItem = async (table: 'products' | 'services', id: string, current: boolean) => {
@@ -600,6 +638,11 @@ export default function AdminDashboardPage() {
                       <div className="min-w-0">
                         <p className="text-xs font-black text-slate-900 truncate">{String(u.full_name || 'User')}</p>
                         <p className="text-[11px] text-slate-500 truncate">{String(u.email || u.phone || '')} • <span className="font-bold uppercase text-indigo-700">{effectiveRole}</span></p>
+                        {(biz?.subscription_status === 'active' || u.subscription_status === 'active') && (
+                          <p className="text-[10px] font-extrabold text-emerald-700 mt-0.5">
+                            ✓ Plan Active: {biz?.subscription_plan || u.subscription_plan || 'ACTIVE'}
+                          </p>
+                        )}
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         <button type="button" onClick={() => handleToggleUserStatus(u)} className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold ${u.is_active === false ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
