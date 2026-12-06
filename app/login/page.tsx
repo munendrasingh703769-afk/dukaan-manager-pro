@@ -1,6 +1,6 @@
   'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
@@ -14,6 +14,33 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!active || !session?.user) return;
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id, user_type, is_deleted')
+        .eq('id', session.user.id)
+        .maybeSingle();
+      if (!active || !profile || profile.is_deleted) return;
+      const role = (profile.user_type || '').toLowerCase().trim();
+      if ((role === 'admin' || role === 'super_admin') && (session.user.email || '').toLowerCase() === 'munendrasingh703769@gmail.com') {
+        router.replace('/admin');
+      } else if (role === 'customer') {
+        router.replace('/customer');
+      } else if (role === 'service_provider' || role === 'provider') {
+        router.replace('/provider');
+      } else if (role === 'owner' || role === 'shop_owner') {
+        router.replace('/owner');
+      } else if (role === 'manufacturer') {
+        router.replace('/manufacturer');
+      }
+    })();
+    return () => { active = false; };
+  }, [router, supabase]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -54,15 +81,15 @@ export default function LoginPage() {
         setLoading(false);
         return;
       }
-      router.push('/admin');
+      router.replace('/admin');
     } else if (role === 'customer') {
-      router.push('/customer');
+      router.replace('/customer');
     } else if (role === 'service_provider' || role === 'provider') {
-      router.push('/provider');
+      router.replace('/provider');
     } else if (role === 'owner' || role === 'shop_owner') {
-      router.push('/owner');
+      router.replace('/owner');
     } else if (role === 'manufacturer') {
-      router.push('/manufacturer');
+      router.replace('/manufacturer');
     } else {
       await supabase.auth.signOut();
       setError('Account role verify nahi hua. Kripya sahi role ke saath Sign Up karein.');
