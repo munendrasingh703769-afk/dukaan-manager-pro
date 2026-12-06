@@ -25,7 +25,6 @@ export async function POST(req: Request) {
       }]);
     }
 
-    await supabaseAdmin.from('notifications').delete().or(`user_id.eq.${userId},customer_id.eq.${userId}`);
     await supabaseAdmin.from('businesses').delete().eq('owner_id', userId);
     await supabaseAdmin.from('profiles').delete().eq('id', userId);
     
