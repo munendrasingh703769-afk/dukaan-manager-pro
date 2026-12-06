@@ -382,18 +382,23 @@ export default function AdminDashboardPage() {
     if (biz?.id) await supabase.from('businesses').update({ is_active: nextActive }).eq('id', biz.id);
   };
 
-  const handleDeleteUserSafe = async (u: any) => {
-    if (!confirm('Kya aap "' + (u.full_name || u.email || 'User') + '" ko delete karna chahte hain?')) return;
-    // 1. Turant screen se hatayein (Instant UI update)
-    setProfiles((prev: any[]) => prev.filter((p: any) => p.id !== u.id));
-    setDeletedAccounts((prev: any[]) => [{ ...u, is_deleted: true }, ...prev]);
-
-    // 2. Database me delete ya soft-delete (is_deleted: true) karein
-    const biz = (businesses || []).find((b: any) => b.owner_id === u.id);
-    if (biz?.id) await supabase.from('businesses').update({ is_active: false }).eq('id', biz.id);
-    const { error } = await supabase.from('profiles').delete().eq('id', u.id);
-    if (error) {
-      await supabase.from('profiles').update({ is_deleted: true, is_active: false }).eq('id', u.id);
+  const handleDeleteUserSafe = async (u: any, customReason?: string) => {
+    const uid = u.user_id || u.id;
+    if (!confirm('Kya aap "' + (u.full_name || u.email || 'User') + '" ko hamesha ke liye (Auth + Database) delete karna chahte hain?')) return;
+    try {
+      const res = await fetch('/api/admin/delete-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: uid, reason: customReason || 'Deleted by Admin' })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Delete failed');
+      setProfiles((prev: any[]) => prev.filter((p: any) => p.id !== uid));
+      alert('User puri tarah se delete ho gaya hai!');
+      loadCoreData();
+      loadSecondaryData();
+    } catch (err: any) {
+      alert('Error: ' + err.message);
     }
   };
 
@@ -1241,6 +1246,18 @@ export default function AdminDashboardPage() {
                 <div key={d.id} className="p-3 bg-slate-50 rounded-xl border text-xs">
                   <p className="font-extrabold text-slate-900">{d.full_name || d.email || 'Deleted User'}</p>
                   <p className="text-[11px] text-slate-500">{d.reason || 'User deleted account'}</p>
+                  {d.reason && d.reason.startsWith('PENDING APPROVAL:') && (
+                    <button
+                      onClick={async () => {
+                        await handleDeleteUserSafe(d, d.reason.replace('PENDING APPROVAL:', 'Approved:'));
+                        await supabase.from('deleted_accounts').delete().eq('id', d.id);
+                        loadSecondaryData();
+                      }}
+                      className="mt-2 px-3 py-1.5 bg-rose-600 text-white font-bold rounded-lg text-[11px]"
+                    >
+                      Approve & Delete Permanently
+                    </button>
+                  )}
                 </div>
               ))
             )}

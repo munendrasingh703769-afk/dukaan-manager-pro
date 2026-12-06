@@ -10,50 +10,92 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
     const reason = body?.reason || 'User requested account deletion';
 
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    if (!url || !serviceKey) return NextResponse.json({ error: 'Server Service Key missing' }, { status: 500 });
+    const supabaseAdmin = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      { auth: { autoRefreshToken: false, persistSession: false } }
+    );
 
-    const admin = createClient(url, serviceKey, {
-      auth: { autoRefreshToken: false, persistSession: false }
-    });
-
-    const { data: { user }, error: userErr } = await admin.auth.getUser(token);
+    const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(token);
     if (userErr || !user) return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
 
-    const { data: prof } = await admin.from('profiles').select('*').eq('id', user.id).single();
+    const { data: prof } = await supabaseAdmin.from('profiles').select('*').eq('id', user.id).single();
 
-    // 1. Save permanent audit log for Admin before deleting
-    await admin.from('deleted_accounts').insert([{
+    await supabaseAdmin.from('deleted_accounts').insert([{
       user_id: user.id,
       full_name: prof?.full_name || user.user_metadata?.full_name || 'Customer',
       email: user.email || prof?.email || '',
       phone: prof?.phone || user.phone || '',
       role: prof?.role || 'customer',
-      reason
+      reason: `PENDING APPROVAL: ${reason}`
     }]);
 
-    // 2. Notify Admin/Owner users
-    const { data: admins } = await admin.from('profiles').select('id').in('role', ['admin', 'owner', 'superadmin']);
+    const { data: admins } = await supabaseAdmin.from('profiles').select('id').in('role', ['admin', 'owner', 'superadmin']);
     if (Array.isArray(admins) && admins.length > 0) {
-      await admin.from('notifications').insert(
+      await supabaseAdmin.from('notifications').insert(
         admins.map((a: any) => ({
           user_id: a.id,
           customer_id: a.id,
-          title: '🚨 Customer Account Deleted',
-          message: `${prof?.full_name || user.email} (${user.email}) ने अपना अकाउंट डिलीट कर दिया। कारण: ${reason}`,
-          type: 'account_deleted'
+          title: 'Account Deletion Request',
+          message: `${prof?.full_name || user.email} ne account delete karne ki request bheji hai. Reason: ${reason}`,
+          type: 'account_deletion_request'
         }))
       );
     }
 
-    // 3. Delete profile row & permanently delete from Supabase Auth so same Gmail can re-register
-    await admin.from('profiles').delete().eq('id', user.id);
-    const { error: delErr } = await admin.auth.admin.deleteUser(user.id);
-    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 });
-
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, message: 'Aapki request Admin ke approval ke liye bhej di gayi hai.' });
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Delete failed' }, { status: 500 });
+    return NextResponse.json({ error: err.message || 'Request failed' }, { status: 500 });
+  }
+}
+EOFcp app/api/customer/delete-account/route.ts app/api/customer/delete-account/route.ts.bak && cat << 'EOF' > app/api/customer/delete-account/route.ts
+import { NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+
+export async function POST(req: Request) {
+  try {
+    const authHeader = req.headers.get('authorization') || '';
+    const token = authHeader.replace('Bearer ', '').trim();
+    if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const body = await req.json().catch(() => ({}));
+    const reason = body?.reason || 'User requested account deletion';
+
+    const supabaseAdmin = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      { auth: { autoRefreshToken: false, persistSession: false } }
+    );
+
+    const { data: { user }, error: userErr } = await supabaseAdmin.auth.getUser(token);
+    if (userErr || !user) return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
+
+    const { data: prof } = await supabaseAdmin.from('profiles').select('*').eq('id', user.id).single();
+
+    await supabaseAdmin.from('deleted_accounts').insert([{
+      user_id: user.id,
+      full_name: prof?.full_name || user.user_metadata?.full_name || 'Customer',
+      email: user.email || prof?.email || '',
+      phone: prof?.phone || user.phone || '',
+      role: prof?.role || 'customer',
+      reason: `PENDING APPROVAL: ${reason}`
+    }]);
+
+    const { data: admins } = await supabaseAdmin.from('profiles').select('id').in('role', ['admin', 'owner', 'superadmin']);
+    if (Array.isArray(admins) && admins.length > 0) {
+      await supabaseAdmin.from('notifications').insert(
+        admins.map((a: any) => ({
+          user_id: a.id,
+          customer_id: a.id,
+          title: 'Account Deletion Request',
+          message: `${prof?.full_name || user.email} ne account delete karne ki request bheji hai. Reason: ${reason}`,
+          type: 'account_deletion_request'
+        }))
+      );
+    }
+
+    return NextResponse.json({ success: true, message: 'Aapki request Admin ke approval ke liye bhej di gayi hai.' });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message || 'Request failed' }, { status: 500 });
   }
 }
