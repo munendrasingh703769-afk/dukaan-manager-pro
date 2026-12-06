@@ -20,6 +20,7 @@ export default function AdminDashboardPage() {
   const [userSearch, setUserSearch] = useState('');
   const [upgradeModalUser, setUpgradeModalUser] = useState<any | null>(null);
   const [allPlans, setAllPlans] = useState<any[]>([]);
+  const [txFilter, setTxFilter] = useState<'all' | 'active' | 'pending' | 'revenue'>('all');
 
   const [profiles, setProfiles] = useState<any[]>([]);
   const [businesses, setBusinesses] = useState<any[]>([]);
@@ -469,6 +470,25 @@ export default function AdminDashboardPage() {
 
   const handleLogout = async () => { await supabase.auth.signOut(); router.replace('/login'); };
 
+  const handleRejectSub = async (sub: any) => {
+    if (!confirm('Kya aap is subscription request ko Reject karna chahte hain?')) return;
+    await supabase.from('subscriptions').update({ status: 'rejected' }).eq('id', sub.id);
+    setSubscriptions((prev: any[]) => prev.map((s: any) => s.id === sub.id ? { ...s, status: 'rejected' } : s));
+    alert('Request Reject kar di gayi hai.');
+  };
+
+  const handleCancelSub = async (sub: any) => {
+    if (!confirm('Kya aap is Active Plan ko Cancel karna chahte hain?')) return;
+    await supabase.from('subscriptions').update({ status: 'cancelled' }).eq('id', sub.id);
+    if (sub.owner_id) {
+      await supabase.from('businesses').update({ subscription_status: 'inactive', subscription_plan: null }).eq('owner_id', sub.owner_id);
+      await supabase.from('profiles').update({ subscription_status: 'inactive', subscription_plan: null }).eq('id', sub.owner_id);
+    }
+    setSubscriptions((prev: any[]) => prev.map((s: any) => s.id === sub.id ? { ...s, status: 'cancelled' } : s));
+    alert('Plan Cancel kar diya gaya hai.');
+    loadAllData();
+  };
+
   if (authStatus === 'checking') return <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm font-bold text-slate-600">Loading Admin Master Panel...</div>;
   if (authStatus === 'denied') return null;
 
@@ -478,58 +498,88 @@ export default function AdminDashboardPage() {
   const activeUsersList = profiles.filter((p) => !p.is_deleted && String(p.user_type || '').toLowerCase() !== 'admin');
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-12">
-      <div className="bg-slate-900 text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-10">
+    <div className="min-h-screen bg-gradient-to-b from-slate-100 via-indigo-50/40 to-slate-100 pb-14">
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white px-4 py-4 flex items-center justify-between sticky top-0 z-20 shadow-md">
         <div>
-          <h1 className="text-base font-black">Admin Master Panel</h1>
-          <p className="text-[11px] text-slate-400">Manage subscriptions, users, categories &amp; revenue</p>
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <h1 className="text-base font-black tracking-tight">VyapaarSetu Admin</h1>
+          </div>
+          <p className="text-[11px] text-indigo-200 mt-0.5">Subscriptions, 4 Roles Users, Categories & Revenue</p>
         </div>
-        <button type="button" onClick={handleLogout} className="px-3 py-1.5 bg-rose-600 text-white rounded-xl text-xs font-extrabold">Logout</button>
+        <button type="button" onClick={handleLogout} className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-extrabold shadow-sm">
+          Logout
+        </button>
       </div>
 
       <div className="max-w-2xl mx-auto p-4 space-y-4">
+        {/* 4 Clickable Gradient Stats Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="bg-white p-3 rounded-2xl border shadow-sm">
-            <p className="text-[11px] font-bold text-slate-500">Total Subs</p>
-            <p className="text-xl font-black text-slate-900 mt-1">{subscriptions.length}</p>
-          </div>
-          <div className="bg-white p-3 rounded-2xl border shadow-sm">
-            <p className="text-[11px] font-bold text-slate-500">Active Plans</p>
-            <p className="text-xl font-black text-emerald-600 mt-1">{activePlansCount}</p>
-          </div>
-          <div className="bg-amber-50/70 p-3 rounded-2xl border border-amber-200 shadow-sm">
-            <p className="text-[11px] font-bold text-amber-800">Pending Requests</p>
-            <p className="text-xl font-black text-amber-700 mt-1">{pendingCount}</p>
-          </div>
-          <div className="bg-emerald-600 text-white p-3 rounded-2xl shadow-sm">
-            <p className="text-[11px] font-bold text-emerald-100">Total Revenue</p>
-            <p className="text-xl font-black mt-1">₹{totalRevenue}</p>
-          </div>
+          <button
+            type="button"
+            onClick={() => { setActiveTab('overview'); setTxFilter('all'); }}
+            className={`text-left p-3.5 rounded-2xl shadow-sm border transition-all ${txFilter === 'all' && activeTab === 'overview' ? 'bg-gradient-to-br from-blue-600 to-indigo-700 text-white border-blue-500 ring-2 ring-blue-300' : 'bg-gradient-to-br from-blue-50 to-indigo-50 text-slate-900 border-blue-200'}`}
+          >
+            <p className={`text-[11px] font-bold ${txFilter === 'all' && activeTab === 'overview' ? 'text-blue-100' : 'text-blue-700'}`}>Total Subs</p>
+            <p className="text-2xl font-black mt-1">{subscriptions.length}</p>
+            <p className={`text-[9px] mt-0.5 ${txFilter === 'all' && activeTab === 'overview' ? 'text-blue-200' : 'text-slate-500'}`}>Tap for all</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setActiveTab('overview'); setTxFilter('active'); }}
+            className={`text-left p-3.5 rounded-2xl shadow-sm border transition-all ${txFilter === 'active' && activeTab === 'overview' ? 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white border-emerald-500 ring-2 ring-emerald-300' : 'bg-gradient-to-br from-emerald-50 to-teal-50 text-slate-900 border-emerald-200'}`}
+          >
+            <p className={`text-[11px] font-bold ${txFilter === 'active' && activeTab === 'overview' ? 'text-emerald-100' : 'text-emerald-700'}`}>Active Plans</p>
+            <p className="text-2xl font-black mt-1">{activePlansCount}</p>
+            <p className={`text-[9px] mt-0.5 ${txFilter === 'active' && activeTab === 'overview' ? 'text-emerald-200' : 'text-slate-500'}`}>Tap to view</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setActiveTab('overview'); setTxFilter('pending'); }}
+            className={`text-left p-3.5 rounded-2xl shadow-sm border transition-all ${txFilter === 'pending' && activeTab === 'overview' ? 'bg-gradient-to-br from-amber-500 to-orange-600 text-white border-amber-400 ring-2 ring-amber-300' : 'bg-gradient-to-br from-amber-50 to-orange-50 text-slate-900 border-amber-200'}`}
+          >
+            <p className={`text-[11px] font-bold ${txFilter === 'pending' && activeTab === 'overview' ? 'text-amber-100' : 'text-amber-700'}`}>Pending Requests</p>
+            <p className="text-2xl font-black mt-1">{pendingCount}</p>
+            <p className={`text-[9px] mt-0.5 ${txFilter === 'pending' && activeTab === 'overview' ? 'text-amber-100' : 'text-slate-500'}`}>Tap to approve</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { setActiveTab('overview'); setTxFilter('revenue'); }}
+            className={`text-left p-3.5 rounded-2xl shadow-sm border transition-all ${txFilter === 'revenue' && activeTab === 'overview' ? 'bg-gradient-to-br from-purple-600 to-fuchsia-700 text-white border-purple-500 ring-2 ring-purple-300' : 'bg-gradient-to-br from-purple-50 to-fuchsia-50 text-slate-900 border-purple-200'}`}
+          >
+            <p className={`text-[11px] font-bold ${txFilter === 'revenue' && activeTab === 'overview' ? 'text-purple-100' : 'text-purple-700'}`}>Total Revenue</p>
+            <p className="text-2xl font-black mt-1">₹{totalRevenue}</p>
+            <p className={`text-[9px] mt-0.5 ${txFilter === 'revenue' && activeTab === 'overview' ? 'text-purple-200' : 'text-slate-500'}`}>Tap for details</p>
+          </button>
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto bg-white p-1.5 rounded-2xl border shadow-sm">
-          <button type="button" onClick={() => setActiveTab('overview')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${activeTab === 'overview' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Overview &amp; Plans</button>
-          <button type="button" onClick={() => setActiveTab('users')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${activeTab === 'users' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Active Users ({activeUsersList.length})</button>
-          <button type="button" onClick={() => setActiveTab('categories')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${activeTab === 'categories' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Categories &amp; Photos</button>
-          <button type="button" onClick={() => setActiveTab('items')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${activeTab === 'items' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>3 Roles Items</button>
-          <button type="button" onClick={() => setActiveTab('marketplace')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${activeTab === 'marketplace' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Marketplace &amp; Revenue</button>
-          <button type="button" onClick={() => setActiveTab('deleted')} className={`px-3 py-2 rounded-xl text-xs font-extrabold shrink-0 ${activeTab === 'deleted' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Deleted</button>
+        {/* Navigation Pill Bar */}
+        <div className="flex gap-1.5 overflow-x-auto bg-white/90 backdrop-blur p-1.5 rounded-2xl border border-slate-200 shadow-sm">
+          <button type="button" onClick={() => setActiveTab('overview')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition-all ${activeTab === 'overview' ? 'bg-slate-900 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}`}>Overview &amp; Plans</button>
+          <button type="button" onClick={() => setActiveTab('users')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition-all ${activeTab === 'users' ? 'bg-blue-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}`}>Active Users ({activeUsersList.length})</button>
+          <button type="button" onClick={() => setActiveTab('categories')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition-all ${activeTab === 'categories' ? 'bg-indigo-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}`}>Categories &amp; Photos</button>
+          <button type="button" onClick={() => setActiveTab('items')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition-all ${activeTab === 'items' ? 'bg-emerald-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}`}>3 Roles Items</button>
+          <button type="button" onClick={() => setActiveTab('marketplace')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition-all ${activeTab === 'marketplace' ? 'bg-purple-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}`}>Marketplace &amp; Revenue</button>
+          <button type="button" onClick={() => setActiveTab('deleted')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition-all ${activeTab === 'deleted' ? 'bg-rose-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}`}>Deleted</button>
         </div>
 
         {activeTab === 'overview' && (
           <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-2">
-              <button type="button" onClick={() => setActiveTab('marketplace')} className="bg-white p-3 rounded-2xl border shadow-sm text-left">
-                <p className="text-xs font-black text-slate-900">Affiliate Products</p>
-                <p className="text-[10px] text-slate-500 mt-0.5">Add Amazon/Flipkart items</p>
+            <div className="grid grid-cols-3 gap-2.5">
+              <button type="button" onClick={() => setActiveTab('marketplace')} className="bg-gradient-to-br from-sky-50 to-blue-100/70 p-3 rounded-2xl border border-blue-200 shadow-sm text-left">
+                <p className="text-xs font-black text-blue-950">Affiliate Products</p>
+                <p className="text-[10px] text-blue-700 mt-0.5">Amazon/Flipkart items</p>
               </button>
-              <button type="button" onClick={() => setActiveTab('marketplace')} className="bg-white p-3 rounded-2xl border shadow-sm text-left">
-                <p className="text-xs font-black text-slate-900">Marketplace Orders</p>
-                <p className="text-[10px] text-slate-500 mt-0.5">Verify UPI &amp; orders</p>
+              <button type="button" onClick={() => setActiveTab('marketplace')} className="bg-gradient-to-br from-amber-50 to-orange-100/70 p-3 rounded-2xl border border-amber-200 shadow-sm text-left">
+                <p className="text-xs font-black text-amber-950">Marketplace Orders</p>
+                <p className="text-[10px] text-amber-700 mt-0.5">Verify UPI &amp; orders</p>
               </button>
-              <button type="button" onClick={() => setActiveTab('marketplace')} className="bg-white p-3 rounded-2xl border shadow-sm text-left">
-                <p className="text-xs font-black text-slate-900">Revenue &amp; Commissions</p>
-                <p className="text-[10px] text-slate-500 mt-0.5">Earnings &amp; payouts</p>
+              <button type="button" onClick={() => setActiveTab('marketplace')} className="bg-gradient-to-br from-emerald-50 to-teal-100/70 p-3 rounded-2xl border border-emerald-200 shadow-sm text-left">
+                <p className="text-xs font-black text-emerald-950">Revenue &amp; Payouts</p>
+                <p className="text-[10px] text-emerald-700 mt-0.5">Earnings &amp; commissions</p>
               </button>
             </div>
 
@@ -550,30 +600,87 @@ export default function AdminDashboardPage() {
               <button type="submit" disabled={activating} className="w-full py-2.5 bg-blue-600 text-white rounded-xl text-xs font-extrabold">{activating ? 'Activating...' : 'Activate Plan'}</button>
             </form>
 
-            <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
-              <h2 className="text-sm font-black text-slate-900">Recent Transactions ({subscriptions.length})</h2>
-              {subscriptions.map((s) => {
-                const biz = businesses.find((b) => b.id === s.business_id);
-                const label = biz?.business_name || biz?.name || s.business_name || 'Business User';
-                const code = biz?.business_code || biz?.code || 'N/A';
-                return (
-                  <div key={s.id} className="p-3 bg-slate-50 rounded-xl border space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-xs font-black text-slate-900">{label}</p>
-                        <p className="text-[10px] text-slate-500">{code}</p>
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <h2 className="text-sm font-black text-slate-900">
+                  {txFilter === 'active' ? 'Active Plans Details' : txFilter === 'pending' ? 'Pending Requests Details' : txFilter === 'revenue' ? 'Revenue Transactions' : 'Recent Transactions'} ({subscriptions.length})
+                </h2>
+                {txFilter !== 'all' && (
+                  <button type="button" onClick={() => setTxFilter('all')} className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-[10px] font-extrabold">
+                    Show All
+                  </button>
+                )}
+              </div>
+
+              {subscriptions
+                .filter((sub: any) => {
+                  if (txFilter === 'active') return sub.status === 'active';
+                  if (txFilter === 'pending') return sub.status === 'pending';
+                  if (txFilter === 'revenue') return sub.status === 'active' && Number(sub.amount || 0) > 0;
+                  return true;
+                })
+                .map((sub: any) => {
+                  const uProfile = profiles.find((p: any) => p.id === sub.owner_id);
+                  const biz = businesses.find((b: any) => b.owner_id === sub.owner_id);
+                  const displayName = biz?.name || uProfile?.full_name || uProfile?.email || 'User';
+                  const effectiveRole = uProfile?.user_type === 'customer' && !biz ? 'customer' : String(biz?.business_type || uProfile?.user_type || 'owner');
+
+                  return (
+                    <div key={sub.id} className="p-3.5 rounded-2xl border border-slate-200 bg-gradient-to-r from-white to-slate-50 space-y-2.5">
+                      <div className="flex justify-between items-start gap-2">
+                        <div>
+                          <p className="text-xs font-black text-slate-900">{displayName}</p>
+                          <p className="text-[10px] text-slate-500">
+                            {biz?.business_code || uProfile?.phone || ''} • <span className="font-bold text-indigo-700">{sub.plan_name || sub.plan_code || 'Plan'}</span>
+                          </p>
+                          {sub.current_period_end && (
+                            <p className="text-[10px] text-slate-400 mt-0.5">
+                              Valid till: {new Date(sub.current_period_end).toLocaleDateString()}
+                            </p>
+                          )}
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs font-black text-emerald-700">₹{sub.amount || 0}</p>
+                          <span className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase ${sub.status === 'active' ? 'bg-emerald-100 text-emerald-800' : sub.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}`}>
+                            PLAN • {sub.status}
+                          </span>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <p className="text-xs font-black text-emerald-700">₹{s.amount || 0}</p>
-                        <span className={`px-2 py-0.5 rounded text-[9px] font-extrabold ${s.status === 'active' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{s.plan_name || 'PLAN'} • {String(s.status || 'pending').toUpperCase()}</span>
-                      </div>
+
+                      {sub.status === 'pending' && (
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <button type="button" onClick={() => handleApprovePending(sub)} className="py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-sm">
+                            ✓ Approve &amp; Activate
+                          </button>
+                          <button type="button" onClick={() => handleRejectSub(sub)} className="py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-extrabold shadow-sm">
+                            ✕ Reject
+                          </button>
+                        </div>
+                      )}
+
+                      {sub.status === 'active' && (
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (uProfile) {
+                                setUpgradeModalUser({ user: uProfile, role: effectiveRole });
+                              } else {
+                                alert('User profile nahi mila.');
+                              }
+                            }}
+                            className="py-1.5 bg-indigo-600 text-white rounded-xl text-[11px] font-extrabold"
+                          >
+                            Change Plan
+                          </button>
+                          <button type="button" onClick={() => handleCancelSub(sub)} className="py-1.5 bg-rose-100 text-rose-800 border border-rose-200 rounded-xl text-[11px] font-extrabold">
+                            Cancel Plan
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    {s.status === 'pending' && (
-                      <button type="button" onClick={() => handleApprovePending(s)} className="w-full py-2 bg-emerald-600 text-white rounded-lg text-xs font-extrabold">✓ Approve &amp; Activate</button>
-                    )}
-                  </div>
-                );
-              })}
+                  );
+                })}
             </div>
           </div>
         )}
