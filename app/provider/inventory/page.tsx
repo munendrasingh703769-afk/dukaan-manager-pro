@@ -255,6 +255,10 @@ export default function ProviderInventoryPage() {
                 <label className="text-sm font-bold text-gray-700">Item Details / Description</label>
                 <textarea rows={2} placeholder="Size, weight, expiry, ya item ki khas baatein likhein..." value={newProduct.description} onChange={e => setNewProduct({...newProduct, description: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
               </div>
+              <div>
+                <label className="text-sm font-bold text-gray-700">Product Details / Description</label>
+                <textarea rows={2} placeholder="Size, weight, expiry, ya item ki khas jankari likhein..." value={newProduct.description || ""} onChange={e => setNewProduct({...newProduct, description: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
               <div className="pt-2">
               <label className="block text-sm font-bold text-gray-700 mb-1">
                 Product Photos (Max 5 Photos)
