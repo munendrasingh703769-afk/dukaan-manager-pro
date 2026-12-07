@@ -32,8 +32,14 @@ export default function CustomerShopPage() {
   }, [supabase]);
 
   const addToCart = (product: any) => {
+    const availStock = Number(product.stock) || 0;
+    if (availStock <= 0) return alert("Yeh item Out of Stock hai!");
     let cart = JSON.parse(localStorage.getItem('cart') || '[]');
     const existing = cart.find((item: any) => item.id === product.id);
+    const currentQty = existing ? existing.qty : 0;
+    if (currentQty + 1 > availStock) {
+      return alert(`Stock me sirf ${availStock} items hi available hain!`);
+    }
     if (existing) {
       existing.qty += 1;
     } else {

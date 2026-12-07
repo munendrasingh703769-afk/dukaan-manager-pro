@@ -25,7 +25,7 @@ export default function ProviderInventoryPage() {
   // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newProduct, setNewProduct] = useState({
-    name: '', category: '', purchase_price: '', selling_price: '', stock: '', tax_percentage: 18
+    name: '', category: '', purchase_price: '', mrp: '', selling_price: '', stock: '', max_stock: '', description: '', tax_percentage: 18
   });
 
   const toggleCustomerVisibility = async (item: any) => {
@@ -112,6 +112,9 @@ export default function ProviderInventoryPage() {
   };
 
   const handleAddProduct = async () => {
+    const stk = Number(newProduct.stock) || 0;
+    const maxStk = Number(newProduct.max_stock) || 0;
+    if (maxStk > 0 && stk > maxStk) return alert("Stock limit (" + maxStk + ") se zyada item add nahi kar sakte!");
     if (!newProduct.name || !newProduct.selling_price) return alert("Name & Selling Price required");
     if (!activeId) return alert("Business ID missing");
 
@@ -120,8 +123,12 @@ export default function ProviderInventoryPage() {
       name: newProduct.name,
       category: newProduct.category,
       purchase_price: Number(newProduct.purchase_price) || 0,
-      selling_price: Number(newProduct.selling_price),
+      mrp: Number(newProduct.mrp) || Number(newProduct.selling_price),
+        selling_price: Number(newProduct.selling_price),
       stock: Number(newProduct.stock) || 0,
+        stock_qty: Number(newProduct.stock) || 0,
+        max_stock: Number(newProduct.max_stock) || Number(newProduct.stock) || 0,
+        description: newProduct.description || '',
       tax_percentage: Number(newProduct.tax_percentage),
       unit: 'pcs',
       image_url: productImages[0] || null,
@@ -218,8 +225,18 @@ export default function ProviderInventoryPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
+                  <label className="text-sm font-bold text-gray-700">MRP (₹)</label>
+                  <input type="number" placeholder="0" value={newProduct.mrp} onChange={e => setNewProduct({...newProduct, mrp: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
                   <label className="text-sm font-bold text-gray-700">Selling Price (₹) *</label>
                   <input type="number" placeholder="0" value={newProduct.selling_price} onChange={e => setNewProduct({...newProduct, selling_price: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-sm font-bold text-gray-700">Max Stock Limit</label>
+                  <input type="number" placeholder="Max allowed" value={newProduct.max_stock} onChange={e => setNewProduct({...newProduct, max_stock: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
                 </div>
                 <div>
                   <label className="text-sm font-bold text-gray-700">GST (%)</label>
@@ -234,7 +251,11 @@ export default function ProviderInventoryPage() {
               </div>
             </div>
 
-            <div className="pt-2">
+            <div>
+                <label className="text-sm font-bold text-gray-700">Item Details / Description</label>
+                <textarea rows={2} placeholder="Size, weight, expiry, ya item ki khas baatein likhein..." value={newProduct.description} onChange={e => setNewProduct({...newProduct, description: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div className="pt-2">
               <label className="block text-sm font-bold text-gray-700 mb-1">
                 Product Photos (Max 5 Photos)
               </label>
