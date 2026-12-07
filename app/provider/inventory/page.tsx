@@ -205,7 +205,7 @@ export default function ProviderInventoryPage() {
             <div className="space-y-3">
               <div>
                 <label className="text-sm font-bold text-gray-700">Product Name *</label>
-                <input type="text" placeholder="e.g. Paracetamol 500mg" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
+                <input type="text" placeholder="Product ka naam likhein..." value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
               </div>
               
               <div className="grid grid-cols-2 gap-3">
@@ -252,10 +252,6 @@ export default function ProviderInventoryPage() {
             </div>
 
             <div>
-                <label className="text-sm font-bold text-gray-700">Item Details / Description</label>
-                <textarea rows={2} placeholder="Size, weight, expiry, ya item ki khas baatein likhein..." value={newProduct.description} onChange={e => setNewProduct({...newProduct, description: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
-              </div>
-              <div>
                 <label className="text-sm font-bold text-gray-700">Product Details / Description</label>
                 <textarea rows={2} placeholder="Size, weight, expiry, ya item ki khas jankari likhein..." value={newProduct.description || ""} onChange={e => setNewProduct({...newProduct, description: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
               </div>
