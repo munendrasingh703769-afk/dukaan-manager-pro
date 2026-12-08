@@ -19,13 +19,27 @@ export default function CustomerShopPage() {
     setCartCount(cart.length);
 
     const fetchData = async () => {
-      // 1. Fetch SHOP Categories (Medicines, Fashion, etc.)
-      const { data: cats } = await supabase.from('shop_categories').select('*').eq('is_active', true);
-      if (cats) setCategories(cats);
+      try {
+        const cachedCats = localStorage.getItem('vs_shop_cats');
+        const cachedProds = localStorage.getItem('vs_shop_prods');
+        if (cachedCats) setCategories(JSON.parse(cachedCats));
+        if (cachedProds) {
+          setProducts(JSON.parse(cachedProds));
+          setLoading(false);
+        }
+      } catch (e) {}
 
-      // 2. Fetch Products
-      const { data: prods } = await supabase.from('products').select(`*, businesses(name, city, id).eq('is_active', true)`).gt('stock', 0);
-      if (prods) setProducts(prods);
+      const { data: cats } = await supabase.from('shop_categories').select('*').eq('is_active', true);
+      if (cats) {
+        setCategories(cats);
+        try { localStorage.setItem('vs_shop_cats', JSON.stringify(cats)); } catch (e) {}
+      }
+
+      const { data: prods } = await supabase.from('products').select('*, businesses(name, city, id)').eq('is_active', true);
+      if (prods) {
+        setProducts(prods);
+        try { localStorage.setItem('vs_shop_prods', JSON.stringify(prods)); } catch (e) {}
+      }
       setLoading(false);
     };
     fetchData();
