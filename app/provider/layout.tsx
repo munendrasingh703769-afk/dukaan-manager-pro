@@ -14,7 +14,7 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
   const [showNotif, setShowNotif] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [isOnline, setIsOnline] = useState(true);
-  const [bizName, setBizName] = useState("Provider Hub");
+  const [bizName, setBizName] = useState("Verified Partner Hub");
 
   useEffect(() => {
     let mounted = true;
@@ -27,13 +27,13 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
           if (biz?.id && mounted) {
             id = biz.id;
             localStorage.setItem("current_business_id", biz.id);
-            if (biz.name) setBizName(biz.name);
+            if (biz.name && biz.name.trim().toLowerCase() !== "testing") setBizName(biz.name);
             if (typeof biz.is_online === "boolean") setIsOnline(biz.is_online);
           }
         } else if (id) {
           const { data: biz } = await supabase.from("businesses").select("name, is_online").eq("id", id).maybeSingle();
           if (biz && mounted) {
-            if (biz.name) setBizName(biz.name);
+            if (biz.name && biz.name.trim().toLowerCase() !== "testing") setBizName(biz.name);
             if (typeof biz.is_online === "boolean") setIsOnline(biz.is_online);
           }
         }
