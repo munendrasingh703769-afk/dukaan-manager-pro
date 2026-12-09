@@ -45,7 +45,7 @@ export default function ProviderPlansPage() {
       const { data: planData } = await supabase
         .from('subscription_plans')
         .select('*')
-        .eq('is_active', true)
+        .eq('is_active', true).gt('max_workers', 0).not('plan_code', 'ilike', 'CUST_%')
         .order('price', { ascending: true });
       if (planData) setPlans(planData);
 
@@ -171,7 +171,7 @@ export default function ProviderPlansPage() {
         {plans.map((plan) => {
           const isActive = currentPlan?.plan_code === plan.plan_code && currentPlan?.status === 'active';
           const isPending = currentPlan?.plan_code === plan.plan_code && currentPlan?.status === 'pending';
-          const isPro = plan.plan_code === 'pro';
+          const isPro = plan.plan_code === 'standard_1m' || plan.plan_code === 'premium_1m';
           const featureList = Array.isArray(plan.features)
             ? plan.features
             : typeof plan.features === 'string'
