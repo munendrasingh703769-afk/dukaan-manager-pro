@@ -47,7 +47,10 @@ export default function ProviderPlansPage() {
         .select('*')
         .eq('is_active', true).gt('max_workers', 0).not('plan_code', 'ilike', 'CUST_%')
         .order('price', { ascending: true });
-      if (planData) setPlans(planData);
+      if (planData) {
+        const ownerPlans = planData.filter((p: any) => Number(p.max_workers) > 0 && !String(p.plan_code || "").toUpperCase().startsWith("CUST_"));
+        setPlans(ownerPlans);
+      }
 
       if (activeId) {
         // 2. Fetch current subscription
