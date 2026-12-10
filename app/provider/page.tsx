@@ -60,7 +60,7 @@ export default function ProviderDashboardHome() {
         const { data: bookData, error: bookErr } = await supabase
           .from('service_bookings')
           .select('*')
-          .eq('provider_business_id', activeId)
+          .or(`business_id.eq.${activeId},provider_business_id.eq.${activeId}`)
           .order('created_at', { ascending: false });
           
         if (bookErr) console.error("Bookings error:", bookErr.message); // Don't crash if this fails
@@ -70,7 +70,7 @@ export default function ProviderDashboardHome() {
         const { data: quoteData, error: quoteErr } = await supabase
           .from('quotations')
           .select('*')
-          .eq('provider_business_id', activeId);
+          .or(`business_id.eq.${activeId},provider_business_id.eq.${activeId}`);
         if (quoteData) setQuotations(quoteData);
 
         // 5. Fetch Expenses

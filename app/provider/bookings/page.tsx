@@ -77,7 +77,7 @@ export default function ProviderBookingsPage() {
     const { data: bookData } = await supabase
       .from('service_bookings')
       .select('*')
-      .eq('provider_business_id', activeId)
+      .or(`business_id.eq.${activeId},provider_business_id.eq.${activeId}`)
       .order('created_at', { ascending: false });
     if (bookData) setBookings(bookData as any);
 
