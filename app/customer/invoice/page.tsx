@@ -56,7 +56,7 @@ function InvoiceContent() {
             invNo: 'SRV-' + String(b.id).slice(0, 6).toUpperCase(),
             date: new Date(b.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
             biz: biz || {},
-            cust: prof || {},
+            cust: { ...(prof || {}), full_name: b.customer_name || prof?.full_name || 'Customer', phone: b.customer_phone || b.phone || prof?.phone || '' },
             discount: Number(b.discount_amount ?? b.discount ?? 0),
             address: b.address || prof?.address || 'India',
             items: allRows
@@ -75,7 +75,7 @@ function InvoiceContent() {
             invNo: 'INV-' + String(o.id).slice(0, 6).toUpperCase(),
             date: new Date(o.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
             biz: biz || {},
-            cust: prof || {},
+            cust: { ...(prof || {}), full_name: o.customer_name || prof?.full_name || 'Customer', phone: o.customer_phone || o.phone || prof?.phone || '' },
             discount: Number(o.discount_amount ?? o.discount ?? 0),
             address: o.shipping_address || prof?.address || 'India',
             items: rawItems.map((it: any) => {
@@ -106,7 +106,8 @@ function InvoiceContent() {
   const grandTotal = Math.max(0, subTotal + taxTotal - billDiscount);
   const totalQty = data.items.reduce((s: number, x: any) => s + x.qty, 0);
   const upiLink = data.biz?.upi_id ? `upi://pay?pa=${data.biz.upi_id}&pn=${encodeURIComponent(data.biz.name || 'Store')}&am=${grandTotal.toFixed(2)}&cu=INR` : '';
-  const fullBizAddr = [data.biz?.address, data.biz?.city, data.biz?.state, data.biz?.pincode].filter(Boolean).join(', ') || 'India';
+  const safeBizName = (data.biz?.name && data.biz.name.trim().toLowerCase() !== "testing") ? data.biz.name : "VyapaarSetu Partner";
+  const fullBizAddr = [data.biz?.address, data.biz?.locality, data.biz?.city, data.biz?.state, data.biz?.pincode].filter(Boolean).join(", ") || data.address || "Bareilly, Uttar Pradesh";
   return (
     <div className="min-h-screen bg-slate-100 pb-12 print:bg-white print:pb-0">
       <div className="max-w-3xl mx-auto p-3 flex justify-between items-center print:hidden">
@@ -117,8 +118,8 @@ function InvoiceContent() {
       <div className="max-w-3xl mx-auto bg-white p-5 sm:p-8 shadow-md border border-slate-200 text-slate-900 text-xs print:shadow-none print:border-0">
         <div className="flex justify-between items-start border-b pb-4 gap-3">
           <div className="max-w-[65%]">
-            <p className="text-blue-700 font-black text-sm tracking-wide uppercase">TAX INVOICE</p>
-            <h1 className="text-lg font-black mt-0.5">{data.biz?.name || 'VyapaarSetu Partner'}</h1>
+            <p className="text-blue-700 font-black text-sm tracking-wide uppercase">{taxTotal > 0 ? "TAX INVOICE" : "INVOICE / BILL OF SUPPLY"}</p>
+            <h1 className="text-lg font-black mt-0.5">{safeBizName}</h1>
             {data.biz?.gstin && <p className="font-bold text-slate-800">GSTIN: {data.biz.gstin}</p>}
             <p className="text-slate-600 mt-0.5">{fullBizAddr}</p>
             <p className="text-slate-600 mt-0.5">Mobile: {data.biz?.phone || '—'} {data.biz?.email ? `• Email: ${data.biz.email}` : ''}</p>
@@ -145,7 +146,7 @@ function InvoiceContent() {
           <div>
             <p className="text-slate-500">Customer Details:</p>
             <p className="font-black text-xs mt-0.5">{data.cust?.full_name || 'Customer'}</p>
-            <p className="text-slate-700">Ph: {data.cust?.phone || '—'}</p>
+            {data.cust?.phone && <p className="text-slate-700">Ph: {data.cust.phone}</p>}
           </div>
           <div>
             <p className="text-slate-500">Billing address:</p>
@@ -226,7 +227,7 @@ function InvoiceContent() {
             <p>Branch: <strong>{data.biz?.bank_branch || data.biz?.city || '—'}</strong></p>
           </div>
           <div className="text-right flex flex-col items-end justify-between min-h-[100px]">
-            <p className="text-[10px] font-bold">For {data.biz?.name || 'VyapaarSetu Partner'}</p>
+            <p className="text-[10px] font-bold">For {safeBizName}</p>
             {data.biz?.signature_url ? (
               <img src={data.biz.signature_url} alt="Signature" className="h-12 object-contain my-1" />
             ) : (
