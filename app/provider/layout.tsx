@@ -44,8 +44,8 @@ import { getCurrentBusinessId } from "@/lib/business";
         await navigator.serviceWorker.ready;
         await reg.showNotification("VyapaarSetu Live Alert", {
           body: "Badhai ho! Phone display par notification aur sound chalu ho gaya hai.",
-          icon: "/favicon.ico",
-          vibrate: [300, 100, 300]
+          icon: "/icon-512.png",
+          vibrate: [300, 100, 300], requireInteraction: true
         } as any);
       } else if ("Notification" in window) {
         new Notification("VyapaarSetu Live Alert", {
@@ -104,7 +104,7 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
               playNotificationSound();
               if ("Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
                 navigator.serviceWorker.ready.then((reg) => {
-                  reg.showNotification(top.title || "VyapaarSetu Alert", { body: top.message || "Naya order/booking aaya hai!", icon: "/favicon.ico", vibrate: [300, 100, 300] } as any);
+                  reg.showNotification(top.title || "VyapaarSetu Alert", { body: top.message || "Naya order/booking aaya hai!", icon: "/icon-512.png", vibrate: [300, 100, 300], requireInteraction: true } as any);
                 }).catch(() => {});
               }
             } else if (!lastNotifIdRef.current) {
