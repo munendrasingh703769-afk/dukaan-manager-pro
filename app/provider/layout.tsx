@@ -65,6 +65,7 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
   const [menuOpen, setMenuOpen] = useState(false);
   const [showNotif, setShowNotif] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
+  const lastNotifIdRef = typeof window !== "undefined" ? { current: "" } : { current: "" };
   const [isOnline, setIsOnline] = useState(true);
   const [bizName, setBizName] = useState("Verified Partner Hub");
 
@@ -91,7 +92,26 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
         }
         if (id && mounted) {
           const { data: notifs } = await supabase.from("notifications").select("*").eq("business_id", id).order("created_at", { ascending: false }).limit(10);
-          if (notifs && mounted) setNotifications(notifs);
+          if (notifs && mounted) { setNotifications(notifs); if (notifs[0]) lastNotifIdRef.current = notifs[0].id; }
+
+        const pollTimer = setInterval(async () => {
+          const { data: latest } = await supabase.from("notifications").select("*").eq("business_id", id).order("created_at", { ascending: false }).limit(1);
+          if (latest && latest[0]) {
+            const top = latest[0];
+            if (lastNotifIdRef.current && lastNotifIdRef.current !== top.id) {
+              lastNotifIdRef.current = top.id;
+              setNotifications((prev: any[]) => [top, ...prev.filter((x: any) => x.id !== top.id)]);
+              playNotificationSound();
+              if ("Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
+                navigator.serviceWorker.ready.then((reg) => {
+                  reg.showNotification(top.title || "VyapaarSetu Alert", { body: top.message || "Naya order/booking aaya hai!", icon: "/favicon.ico", vibrate: [300, 100, 300] } as any);
+                }).catch(() => {});
+              }
+            } else if (!lastNotifIdRef.current) {
+              lastNotifIdRef.current = top.id;
+            }
+          }
+        }, 6000);
         }
       } catch (e) {
         console.error(e);
