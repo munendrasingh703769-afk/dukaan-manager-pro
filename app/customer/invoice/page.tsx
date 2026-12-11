@@ -130,7 +130,7 @@ function InvoiceContent() {
               <img src={data.biz.logo_url} alt="Logo" className="mt-2 h-12 w-auto ml-auto object-contain rounded" />
             ) : (
               <div className="mt-2 inline-block bg-slate-900 text-white font-black px-3 py-1.5 rounded-lg text-xs tracking-wider">
-                {(data.biz?.name || 'VS').slice(0, 14).toUpperCase()}
+                {safeBizName.slice(0, 18).toUpperCase()}
               </div>
             )}
           </div>
@@ -209,24 +209,31 @@ function InvoiceContent() {
           <span>Total amount (in words): <strong>INR {numToWords(grandTotal)} Only.</strong> {totalSavings > 0 && <span className="ml-2 bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">🎉 Total Saved: ₹{totalSavings.toFixed(2)}</span>}</span>
         </div>
 
-        <div className="grid grid-cols-3 gap-3 pt-2 items-start text-[11px]">
-          <div>
-            <p className="font-black mb-1">Pay using UPI:</p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 items-start text-[11px]">
             {upiLink ? (
-              <>
+              <div>
+                <p className="font-bold mb-1">Pay using UPI:</p>
                 <img src={`https://qrserver.com{encodeURIComponent(upiLink)}`} alt="UPI QR" className="w-24 h-24 border p-1 rounded" />
                 <p className="text-[9px] text-slate-500 mt-1 break-all">{data.biz.upi_id}</p>
-              </>
-            ) : <p className="text-[10px] text-slate-500">UPI ID: Not Configured</p>}
-          </div>
-          <div>
-            <p className="font-black mb-1">Bank Details:</p>
-            <p>Bank: <strong>{data.biz?.bank_name || '—'}</strong></p>
-            <p>Account #: <strong>{data.biz?.bank_account || '—'}</strong></p>
-            <p>IFSC: <strong>{data.biz?.ifsc_code || '—'}</strong></p>
-            <p>Branch: <strong>{data.biz?.bank_branch || data.biz?.city || '—'}</strong></p>
-          </div>
-          <div className="text-right flex flex-col items-end justify-between min-h-[100px]">
+              </div>
+            ) : (
+              <div>
+                <p className="font-bold mb-1">Payment Mode:</p>
+                <p className="text-[10px] text-slate-600">Cash / UPI on Service Delivery</p>
+              </div>
+            )}
+            {data.biz?.bank_name ? (
+              <div>
+                <p className="font-bold mb-1">Bank Details:</p>
+                <p>Bank: <strong>{data.biz.bank_name}</strong></p>
+                <p>Account #: <strong>{data.biz.bank_account || "—"}</strong></p>
+                <p>IFSC: <strong>{data.biz.ifsc_code || "—"}</strong></p>
+                <p>Branch: <strong>{data.biz.bank_branch || data.biz?.city || "—"}</strong></p>
+              </div>
+            ) : (
+              <div className="hidden sm:block" />
+            )}
+            <div className="text-right flex flex-col items-end justify-between min-h-[100px]">
             <p className="text-[10px] font-bold">For {safeBizName}</p>
             {data.biz?.signature_url ? (
               <img src={data.biz.signature_url} alt="Signature" className="h-12 object-contain my-1" />
