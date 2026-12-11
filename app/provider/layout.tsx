@@ -94,6 +94,23 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
           const { data: notifs } = await supabase.from("notifications").select("*").eq("business_id", id).order("created_at", { ascending: false }).limit(10);
           if (notifs && mounted) { setNotifications(notifs); if (notifs[0]) lastNotifIdRef.current = notifs[0].id; }
 
+        
+        supabase
+          .channel("provider-live-bookings-" + id)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "service_bookings", filter: "business_id=eq." + id }, (payload: any) => {
+            const b = payload.new;
+            if (!b) return;
+            playNotificationSound();
+            setLiveBanner({ title: "🔔 Nayi Service Booking!", message: (b.customer_name || "Customer") + " ne nayi service book ki hai!" });
+            setTimeout(() => setLiveBanner(null), 9000);
+            if ("Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
+              navigator.serviceWorker.ready.then((reg) => {
+                reg.showNotification("🔔 Nayi Service Booking!", { body: (b.customer_name || "Customer") + " ne nayi service book ki hai!", icon: "/icon-512.png", vibrate: [300, 100, 300], requireInteraction: true } as any);
+              }).catch(() => {});
+            }
+          })
+          .subscribe();
+
         const pollTimer = setInterval(async () => {
           const { data: latest } = await supabase.from("notifications").select("*").eq("business_id", id).order("created_at", { ascending: false }).limit(1);
           if (latest && latest[0]) {
@@ -171,7 +188,7 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
             {showNotif && (
               <div className="absolute right-0 mt-2 w-72 max-w-[88vw] bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50">
                 <div className="flex justify-between items-center border-b pb-2 mb-2">
-                  <span className="text-xs font-extrabold text-slate-800">Notifications ({notifications.length}) <button onClick={triggerTestNotification} className="ml-2 px-2 py-0.5 bg-blue-600 text-white rounded text-[10px] font-bold">🔔 Test Alert</button></span>
+                  <span className="text-xs font-extrabold text-slate-800">Notifications ({notifications.length})</span>
                   <button onClick={() => setShowNotif(false)} className="text-xs text-slate-400 font-bold">✕</button>
                 </div>
                 {notifications.length === 0 ? (
