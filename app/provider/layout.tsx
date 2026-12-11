@@ -28,6 +28,35 @@ import { getCurrentBusinessId } from "@/lib/business";
     } catch (e) {}
   };
 
+
+  const triggerTestNotification = async () => {
+    try {
+      if ("Notification" in window) {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          alert("Browser settings me jaakar Notifications ko Allow karein!");
+          return;
+        }
+      }
+      playNotificationSound();
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.register("/sw.js");
+        await navigator.serviceWorker.ready;
+        await reg.showNotification("VyapaarSetu Live Alert", {
+          body: "Badhai ho! Phone display par notification aur sound chalu ho gaya hai.",
+          icon: "/favicon.ico",
+          vibrate: [300, 100, 300]
+        } as any);
+      } else if ("Notification" in window) {
+        new Notification("VyapaarSetu Live Alert", {
+          body: "Badhai ho! Phone display par notification chalu ho gaya hai."
+        });
+      }
+    } catch (e: any) {
+      alert("Notification error: " + e.message);
+    }
+  };
+
 export default function ProviderLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -122,7 +151,7 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
             {showNotif && (
               <div className="absolute right-0 mt-2 w-72 max-w-[88vw] bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50">
                 <div className="flex justify-between items-center border-b pb-2 mb-2">
-                  <span className="text-xs font-extrabold text-slate-800">Notifications ({notifications.length})</span>
+                  <span className="text-xs font-extrabold text-slate-800">Notifications ({notifications.length}) <button onClick={triggerTestNotification} className="ml-2 px-2 py-0.5 bg-blue-600 text-white rounded text-[10px] font-bold">🔔 Test Alert</button></span>
                   <button onClick={() => setShowNotif(false)} className="text-xs text-slate-400 font-bold">✕</button>
                 </div>
                 {notifications.length === 0 ? (
