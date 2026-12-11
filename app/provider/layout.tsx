@@ -70,6 +70,23 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
   const [bizName, setBizName] = useState("Verified Partner Hub");
 
   useEffect(() => {
+    const unlockAlerts = () => {
+      try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          if (ctx.state === "suspended") ctx.resume();
+        }
+        if ("Notification" in window && Notification.permission === "default") {
+          Notification.requestPermission().catch(() => {});
+        }
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.register("/sw.js").catch(() => {});
+        }
+      } catch (e) {}
+    };
+    window.addEventListener("touchstart", unlockAlerts, { once: true });
+    window.addEventListener("click", unlockAlerts, { once: true });
     let mounted = true;
     (async () => {
       try {
