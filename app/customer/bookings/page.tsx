@@ -117,17 +117,17 @@ export default function CustomerBookingsPage() {
 {['on_the_way', 'in_progress'].includes((b.status || '').toLowerCase()) && <CustomerLiveMap table="service_bookings" recordId={b.id} title="Live Technician Location" />}
             <div className="flex justify-between items-start">
               <div>
-                <h3 className="font-bold text-lg text-gray-800">{b.services?.name || 'Service'}</h3>
-                <p className="text-sm text-gray-500">Amount: ₹{b.services?.price || 0}</p>
+                <h3 className="font-bold text-lg text-gray-800">{(b.services?.name || b.service_name || b.title || 'Service')}</h3>
+                <p className="text-sm text-gray-500">Amount: ₹{(b.services?.price ?? b.total_amount ?? b.price ?? 0)}</p>
               </div>
               <div className="flex flex-col items-end gap-1">
                 <span className={`px-3 py-1 text-xs font-bold rounded-full ${
-                  b.status === 'pending' ? 'bg-yellow-100 text-yellow-700' : 
-                  b.status === 'accepted' ? 'bg-blue-100 text-blue-700' : 
-                  b.status === 'completed' ? 'bg-green-100 text-green-700' : 
+                   (b.status || '') === 'pending' ? 'bg-yellow-100 text-yellow-700' : 
+                   (b.status || '') === 'accepted' ? 'bg-blue-100 text-blue-700' : 
+                   (b.status || '') === 'completed' ? 'bg-green-100 text-green-700' : 
                   'bg-red-100 text-red-700'
                 }`}>
-                  {b.status.toUpperCase()}
+                  {(b.status || 'pending').toUpperCase()}
                 </span>
                 {b.payment_status === 'paid' && <span className="text-[10px] bg-green-500 text-white px-2 py-0.5 rounded font-bold">PAID</span>}
                 {b.payment_status === 'pending_verification' && <span className="text-[10px] bg-orange-500 text-white px-2 py-0.5 rounded font-bold">VERIFYING</span>}
@@ -147,7 +147,7 @@ export default function CustomerBookingsPage() {
             </div>
 
             {/* 👇 OTP DISPLAY BOX */}
-            {(b.status === 'accepted' || b.status === 'in_progress') && b.completion_otp && (
+            {( (b.status || '') === 'accepted' ||  (b.status || '') === 'in_progress') && b.completion_otp && (
               <div className="bg-orange-50 border border-orange-200 p-3 rounded-xl text-center">
                 <p className="text-xs font-bold text-orange-800 mb-1">Give this OTP to Worker after job completion:</p>
                 <p className="text-2xl font-black text-orange-600 tracking-widest">{b.completion_otp}</p>
@@ -163,7 +163,7 @@ export default function CustomerBookingsPage() {
             </button>
 
             {/* REVIEW BUTTON */}
-            {b.status === 'completed' && (
+            { (b.status || '') === 'completed' && (
               <button 
                 onClick={() => { setSelectedBooking(b); setIsReviewModalOpen(true); }}
                 className="w-full bg-yellow-400 text-yellow-900 py-2.5 rounded-lg font-bold text-sm shadow-md"
