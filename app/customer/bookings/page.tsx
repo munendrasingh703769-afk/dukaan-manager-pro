@@ -31,10 +31,7 @@ export default function CustomerBookingsPage() {
 
     const { data } = await supabase
       .from('service_bookings')
-      .select(`
-        *,
-        *, services:service_id (name, price, business_id)
-      `)
+      .select("*")
       .eq('customer_id', user.id) 
       .order('created_at', { ascending: false });
 
@@ -45,9 +42,9 @@ export default function CustomerBookingsPage() {
   useEffect(() => { fetchBookings(); }, []);
 
       const openPayModal = async (booking: any) => {
-    if (!booking.services?.business_id) return alert("Provider details not found.");
+    const bizId = booking.services?.business_id || booking.provider_business_id || booking.business_id; if (!bizId) return alert("Provider details not found.");
 
-    const { data } = await supabase.from('businesses').select('upi_id').eq('id', booking.services.business_id).single();
+    const { data } = await supabase.from('businesses').select('upi_id').eq('id', bizId).single();
     
     // Agar Provider ne UPI set nahi kiya hai
     if (!data || !data.upi_id) {
