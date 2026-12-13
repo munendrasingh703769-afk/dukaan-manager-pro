@@ -94,7 +94,11 @@ export default function PayPage() {
         <div className="bg-white rounded-2xl p-5 shadow-sm text-center space-y-3">
           <h1 className="text-lg font-black text-slate-900">{selected.plan_name} — ₹{selected.price}</h1>
           <p className="text-xs text-slate-500">Validity: {selected.duration_days} Days • Renewal par bache hue din jud jayenge</p>
-          <img src={qrUrl} alt="UPI QR" className="mx-auto w-48 h-48 rounded-xl border p-1" />
+          <img src={qrUrl} alt="UPI QR" className="mx-auto w-48 h-48 rounded-xl border p-1.5 bg-white" />
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-2 flex items-center justify-center gap-2 text-xs">
+              <span className="font-bold text-slate-700">UPI ID: <strong className="text-blue-700">{UPI_ID}</strong></span>
+              <button type="button" onClick={() => { navigator.clipboard.writeText(UPI_ID); alert("✅ UPI ID Copied!"); }} className="bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-black text-[10px]">Copy</button>
+            </div>
           <a href={upiLink} className="block w-full bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-black">Pay ₹{selected.price} via UPI App</a>
         </div>
 
