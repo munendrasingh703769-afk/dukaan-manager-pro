@@ -11,7 +11,7 @@ export default function AdminDashboardPage() {
   const router = useRouter();
 
   const [authStatus, setAuthStatus] = useState<'checking' | 'allowed' | 'denied'>('checking');
-  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'categories' | 'items' | 'marketplace' | 'deleted'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'categories' | 'items' | 'marketplace' | 'deleted' | 'plans'>('overview');
   const [allBizProducts, setAllBizProducts] = useState<any[]>([]);
   const [allBizServices, setAllBizServices] = useState<any[]>([]);
   const [itemRoleFilter, setItemRoleFilter] = useState<'all' | 'service_provider' | 'owner' | 'manufacturer'>('all');
@@ -569,6 +569,7 @@ export default function AdminDashboardPage() {
           <button type="button" onClick={() => setActiveTab('items')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition-all ${activeTab === 'items' ? 'bg-emerald-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}`}>3 Roles Items</button>
           <button type="button" onClick={() => setActiveTab('marketplace')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition-all ${activeTab === 'marketplace' ? 'bg-purple-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}`}>Marketplace &amp; Revenue</button>
           <button type="button" onClick={() => setActiveTab('deleted')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition-all ${activeTab === 'deleted' ? 'bg-rose-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'}`}>Deleted</button>
+            <button type="button" onClick={() => setActiveTab('plans')} className={`px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition-all ${activeTab === 'plans' ? 'bg-amber-500 text-slate-950 shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}>👑 Manage Plans</button>
         </div>
 
         {activeTab === 'overview' && (
@@ -1236,7 +1237,38 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {activeTab === 'deleted' && (
+        {activeTab === 'plans' && (
+        <div className="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+          <h2 className="text-sm font-black text-slate-900">👑 Manage Subscription Plans (Customer & Business)</h2>
+          <p className="text-[11px] text-slate-500">Kisi bhi plan ki keemat (Price), avadhi (Days) aur suvidhayein (Features) badalkar Save dabayein.</p>
+          <div className="space-y-3">
+            {plans.map((pl: any) => (
+              <div key={pl.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-xs font-black text-blue-700">{pl.plan_code} ({pl.plan_tier})</span>
+                  <button type="button" onClick={async () => {
+                    const { error } = await supabase.from("subscription_plans").update({
+                      plan_name: pl.plan_name,
+                      price: Number(pl.price),
+                      duration_days: Number(pl.duration_days),
+                      description: pl.description || ""
+                    }).eq("id", pl.id);
+                    if (!error) alert("✅ Plan Updated Successfully!");
+                    else alert("Error: " + error.message);
+                  }} className="bg-emerald-600 text-white px-3 py-1 rounded-lg text-[11px] font-black">Save</button>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <input value={pl.plan_name || ""} onChange={(e) => setPlans((prev: any[]) => prev.map((x) => x.id === pl.id ? { ...x, plan_name: e.target.value } : x))} placeholder="Plan Name" className="border bg-white p-2 rounded-lg text-xs font-bold" />
+                  <input type="number" value={pl.price || 0} onChange={(e) => setPlans((prev: any[]) => prev.map((x) => x.id === pl.id ? { ...x, price: e.target.value } : x))} placeholder="Price ₹" className="border bg-white p-2 rounded-lg text-xs font-bold" />
+                  <input type="number" value={pl.duration_days || 30} onChange={(e) => setPlans((prev: any[]) => prev.map((x) => x.id === pl.id ? { ...x, duration_days: e.target.value } : x))} placeholder="Days" className="border bg-white p-2 rounded-lg text-xs font-bold" />
+                </div>
+                <input value={pl.description || ""} onChange={(e) => setPlans((prev: any[]) => prev.map((x) => x.id === pl.id ? { ...x, description: e.target.value } : x))} placeholder="Features (e.g. Priority Service • Zero Fee)" className="w-full border bg-white p-2 rounded-lg text-xs" />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {activeTab === 'deleted' && (
           <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
             <h2 className="text-sm font-black text-slate-900">Deleted Accounts History ({deletedAccounts.length})</h2>
             {deletedAccounts.length === 0 ? (
