@@ -77,7 +77,7 @@ function InvoiceContent() {
             date: new Date(b.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
             biz, ownerProf,
             cust: { ...(prof || {}), full_name: b.customer_name || prof?.full_name || 'Customer', phone: b.customer_phone || b.phone || prof?.phone || '', email: b.customer_email || prof?.email || '' },
-            discount: Number(b.discount_amount ?? b.discount ?? 0), payStatus: b.payment_status || "unpaid", payMethod: b.payment_method || "", utr: b.utr_number || "",
+            discount: Number(b.discount_amount ?? b.discount ?? 0), orderStatus: b.status || "pending", payStatus: b.payment_status || "unpaid", payMethod: b.payment_method || "", utr: b.utr_number || "",
             address: b.address || prof?.address || '',
             items: allRows
           });
@@ -94,7 +94,7 @@ function InvoiceContent() {
             date: new Date(o.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
             biz, ownerProf,
             cust: { ...(prof || {}), full_name: o.customer_name || prof?.full_name || 'Customer', phone: o.customer_phone || o.phone || prof?.phone || '', email: o.customer_email || prof?.email || '' },
-            discount: Number(o.discount_amount ?? o.discount ?? 0), payStatus: o.payment_status || "unpaid", payMethod: o.payment_method || "", utr: o.utr_number || "",
+            discount: Number(o.discount_amount ?? o.discount ?? 0), orderStatus: o.status || "pending", payStatus: o.payment_status || "unpaid", payMethod: o.payment_method || "", utr: o.utr_number || "",
             address: o.shipping_address || prof?.address || '',
             items: rawItems.map((it: any) => {
               const rate = Number(it.price ?? it.unit_price ?? it.selling_price ?? 0), qty = Number(it.quantity ?? it.qty ?? 1);
@@ -118,6 +118,7 @@ function InvoiceContent() {
     const billDiscount = Number(data.discount || 0);
     const totalSaved = itemSavingsTotal + billDiscount;
     const isPaid = ["paid", "completed", "verified", "success"].includes(String(data.payStatus || "").toLowerCase());
+    const isCompleted = isPaid || ["completed", "delivered"].includes(String(data.orderStatus || "").toLowerCase());
   const grandTotal = Math.max(0, subTotal + taxTotal - billDiscount);
   const partsQty = data.items.filter((x: any) => !x.isService).reduce((s: number, x: any) => s + x.qty, 0);
     const serviceCount = data.items.filter((x: any) => x.isService).length;
@@ -149,19 +150,19 @@ function InvoiceContent() {
             )}
             <div>
               <span className="inline-block bg-amber-400 text-slate-950 text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider mb-1">
-                {data.biz?.gstin ? 'TAX INVOICE' : 'BILL OF SUPPLY'}
+                {!isCompleted ? 'ORDER ESTIMATE (NOT A TAX INVOICE)' : (data.biz?.gstin ? 'TAX INVOICE' : 'BILL OF SUPPLY')}
               </span>
               <h1 className="text-lg font-black tracking-tight text-white leading-snug">{sellerName}</h1>
               {proprietorName && proprietorName.trim().toLowerCase() !== sellerName.trim().toLowerCase() && <p className="text-[11px] text-amber-200 font-semibold">Prop./Owner: {proprietorName}</p>}
-              {sellerAddr && <p className="text-[11px] text-blue-100 mt-0.5">{sellerAddr}</p>}
+              {isCompleted && sellerAddr && <p className="text-[11px] text-blue-100 mt-0.5">{sellerAddr}</p>}
               <p className="text-[11px] text-blue-100 mt-0.5">
-                {sellerPhone && <span>Ph: {sellerPhone}</span>}
+                {isCompleted && sellerPhone && <span>Ph: {sellerPhone}</span>}
                 {sellerPhone && sellerEmail && <span> • </span>}
-                {sellerEmail && <span>Email: {sellerEmail}</span>}
+                {isCompleted && sellerEmail && <span>Email: {sellerEmail}</span>}
               </p>
               <div className="flex flex-wrap gap-3 mt-1 text-[10px] font-bold text-amber-300">
-                {data.biz?.gstin && <span>GSTIN: {data.biz.gstin}</span>}
-                {regNo && <span>Reg No: {regNo}</span>}
+                {isCompleted && data.biz?.gstin && <span>GSTIN: {data.biz.gstin}</span>}
+                {isCompleted && regNo && <span>Reg No: {regNo}</span>}
               </div>
             </div>
           </div>
@@ -246,6 +247,13 @@ function InvoiceContent() {
             <span>Amount in words: <strong>INR {numToWords(grandTotal)} Only.</strong></span>
           </div>
 
+          {!isCompleted ? (
+            <div className="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-300 text-center space-y-1">
+              <p className="text-xs font-black text-amber-900">🔒 Official Tax Invoice Locked (Order / Service Not Completed Yet)</p>
+              <p className="text-[11px] text-amber-800">Partner GSTIN, Bank Details, UPI QR aur Authorized Signature tabhi unlock honge jab aapka order deliver ya service complete ho jayegi.</p>
+            </div>
+          ) : (
+          <>
           {/* PARTNER PAYMENT DETAILS & SIGNATURE */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-[11px] items-start">
             <div>
@@ -292,6 +300,8 @@ function InvoiceContent() {
             </ol>
           </div>
 
+          </>
+          )}
           {/* SMALL TECHNOLOGY PLATFORM FOOTER ONLY */}
           <div className="mt-5 pt-2.5 border-t border-slate-200 text-center text-[10px] text-slate-400">
             Powered by VyapaarSetu | www.vyapaarsetu.online
