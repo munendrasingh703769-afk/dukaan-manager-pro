@@ -141,7 +141,7 @@ export default function CustomerSuperAppHome() {
       <header className="bg-gradient-to-b from-[#0F172A] via-[#1E3A8A] to-[#1D4ED8] text-white pt-3 pb-3 rounded-b-3xl shadow-md sticky top-0 z-30">
         <div className="flex items-center justify-between px-3.5 mb-2.5">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-white rounded-xl flex items-center justify-center text-blue-700 font-black text-sm shadow">VS</div>
+            <div className="w-9 h-9 bg-[#172554] rounded-xl flex items-center justify-center overflow-hidden shadow-md border border-white/25 shrink-0"><img src="/icon-512.png" alt="VyapaarSetu" className="w-full h-full object-cover" /></div>
             <div>
               <h1 className="text-sm font-black leading-none tracking-wide">VyapaarSetu</h1>
               <p className="text-[9px] text-blue-200 mt-0.5">All-in-One Super App</p>
