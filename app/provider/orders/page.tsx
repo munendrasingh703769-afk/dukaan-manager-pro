@@ -39,7 +39,7 @@ export default function ProviderShopOrdersPage() {
       if (!confirm("Accept this order? Product stock will be deducted automatically.")) return;
     }
 
-    const { error } = await supabase.from('orders').update({ status: newStatus }).eq('id', orderId);
+    const { error } = await supabase.from('orders').update(newStatus === 'delivered' ? { status: newStatus, payment_status: 'paid' } : { status: newStatus }).eq('id', orderId);
     
     if (!error) {
       if (newStatus === 'accepted') {
