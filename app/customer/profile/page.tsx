@@ -180,6 +180,10 @@ export default function CustomerProfilePage() {
             <span className="text-xs font-bold text-slate-800">📄 My Estimate Requests</span>
             <span className="text-slate-400">›</span>
           </Link>
+          <Link href="/legal" className="flex items-center justify-between p-3.5">
+            <span className="text-xs font-bold text-slate-800">⚖️ Safety Rules, Terms & Legal Policy</span>
+            <span className="text-slate-400">›</span>
+          </Link>
           <Link href="/customer/support" className="flex items-center justify-between p-3.5">
             <span className="text-xs font-bold text-slate-800">🎧 Help & Support</span>
             <span className="text-slate-400">›</span>

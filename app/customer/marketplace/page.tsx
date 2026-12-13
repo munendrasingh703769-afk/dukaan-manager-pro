@@ -266,7 +266,12 @@ export default function CustomerMarketplacePage() {
         </div>
       </header>
 
-      <div className="max-w-4xl mx-auto p-4">
+      <div className="max-w-4xl mx-auto p-4 space-y-3">
+      <div className="bg-red-50 border border-red-200 rounded-2xl p-3 text-[11px] text-red-900 space-y-1 shadow-sm">
+        <p className="font-black text-red-700 flex items-center gap-1">🛡️ VyapaarSetu Suraksha Niyam (Anti-Fraud Alert):</p>
+        <p>• Bina saman dekhe ya mile kisi ko bhi UPI, QR Code ya link se <b>Advance Payment</b> na bhejein.</p>
+        <p>• Hamesha public place par saman aur bill check karke hi payment karein. VyapaarSetu keval ek platform hai; kisi bhi direct len-den ke liye seller/buyer khud zimmedar honge.</p>
+      </div>
         {loading ? (
           <p className="text-center py-16 font-bold text-blue-600 text-sm">Listings load ho rahi hain...</p>
         ) : filtered.length === 0 ? (
@@ -343,6 +348,10 @@ export default function CustomerMarketplacePage() {
                 </div>
               )}
 
+              <div className="flex flex-wrap gap-1.5 my-1">
+                <span className="bg-amber-100 text-amber-900 text-[10px] font-black px-2 py-0.5 rounded-full">👤 Individual Seller (Verify Before Pay)</span>
+                <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded-full">Platform Intermediary Only</span>
+              </div>
               <p className="text-xs text-slate-500">Location: {[detailItem.area_locality, detailItem.city, detailItem.pincode].filter(Boolean).join(', ')}</p>
               {detailItem.details_json?.area_size && <p className="text-xs text-slate-700">Size / Model: {detailItem.details_json.area_size}</p>}
               {detailItem.details_json?.deposit && <p className="text-xs text-slate-700">Security Deposit: ₹{detailItem.details_json.deposit}</p>}
