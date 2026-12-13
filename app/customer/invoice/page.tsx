@@ -66,7 +66,7 @@ function InvoiceContent() {
           const srvOnly = parts.length > 0 && rawTotal >= partsSum ? rawTotal - partsSum : rawTotal;
           const gst = biz?.gstin ? Number(srv?.gst_percent || 0) : 0;
           const allRows = [
-            { isService: true, name: srv?.name || b.service_name || b.title || 'Service Charge', hsn: srv?.hsn_code || '9987', rate: srvOnly, qty: 1, gst, taxAmt: srvOnly * (gst / 100), total: srvOnly * (1 + gst / 100) },
+            { isService: true, name: srv?.name || b.service_name || b.title || 'Service Charge', mrp: Number(srv?.mrp ?? srv?.original_price ?? 0), itemSaved: Number(srv?.mrp ?? srv?.original_price ?? 0) > srvOnly ? Number(srv?.mrp ?? srv?.original_price ?? 0) - srvOnly : 0, hsn: srv?.hsn_code || '9987', rate: srvOnly, qty: 1, gst, taxAmt: srvOnly * (gst / 100), total: srvOnly * (1 + gst / 100) },
             ...parts.map((p: any) => {
               const r = Number(p.price || 0), q = Number(p.qty || 1), g = biz?.gstin ? Number(p.gst_percent || 0) : 0;
               return { name: p.name || 'Material / Part', hsn: p.hsn_code || '-', rate: r, qty: q, gst: g, taxAmt: r * q * (g / 100), total: r * q * (1 + g / 100) };
@@ -232,8 +232,8 @@ function InvoiceContent() {
               <div className="flex justify-between text-slate-700"><span>CGST {data.biz?.gstin ? "" : "(N/A)"}:</span><strong>₹{(taxTotal / 2).toFixed(2)}</strong></div>
               <div className="flex justify-between text-slate-700"><span>SGST {data.biz?.gstin ? "" : "(N/A)"}:</span><strong>₹{(taxTotal / 2).toFixed(2)}</strong></div>
               <div className="flex justify-between text-slate-800 border-t border-slate-300 pt-1"><span>Total GST Amount:</span><strong>₹{taxTotal.toFixed(2)}</strong></div>
-              {itemSavingsTotal > 0 && <div className="flex justify-between text-emerald-700"><span>Item MRP Discount:</span><strong>-₹{itemSavingsTotal.toFixed(2)}</strong></div>}
-            {billDiscount > 0 && <div className="flex justify-between text-emerald-700"><span>Coupon / Bill Discount:</span><strong>-₹{billDiscount.toFixed(2)}</strong></div>}
+              {itemSavingsTotal > 0 && <div className="flex justify-between text-emerald-700"><span>Item / MRP Discount:</span><strong>-₹{itemSavingsTotal.toFixed(2)}</strong></div>}
+            <div className="flex justify-between text-emerald-700"><span>Discount Applied:</span><strong>-₹{billDiscount.toFixed(2)}</strong></div>
             {totalSaved > 0 && <div className="bg-emerald-100 text-emerald-900 text-[11px] font-black px-2.5 py-1 rounded-lg text-center">🎉 Total Customer Savings: ₹{totalSaved.toFixed(2)}</div>}
               <div className="flex justify-between text-sm font-black bg-[#0F172A] text-amber-400 px-3 py-2 rounded-lg mt-1">
                 <span>Grand Total Amount:</span><span>₹{grandTotal.toFixed(2)}</span>
