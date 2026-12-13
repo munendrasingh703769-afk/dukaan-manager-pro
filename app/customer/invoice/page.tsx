@@ -22,8 +22,8 @@ function numToWords(num: number): string {
 function InvoiceContent() {
   const supabase = createClient();
   const params = useSearchParams();
-  const type = params.get('type') || 'order';
-  const id = params.get('id') || '';
+  const type = params.get('type') || (params.get('bookingId') ? 'booking' : 'order');
+  const id = params.get('id') || params.get('bookingId') || params.get('orderId') || '';
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -36,7 +36,7 @@ function InvoiceContent() {
         const { data: b } = await supabase.from('service_bookings').select('*').eq('id', id).single();
         if (b) {
           const { data: srv } = b.service_id ? await supabase.from('services').select('*').eq('id', b.service_id).single() : { data: null };
-          const bizId = b.business_id || srv?.business_id;
+          const bizId = b.business_id || b.provider_business_id || srv?.business_id;
           const { data: biz } = bizId ? await supabase.from('businesses').select('*').eq('id', bizId).single() : { data: null };
           const parts = Array.isArray(b.used_items) ? b.used_items : [];
           const partsSum = parts.reduce((s: number, p: any) => s + Number(p.price || 0) * Number(p.qty || 1), 0);
@@ -92,7 +92,7 @@ function InvoiceContent() {
       }
       setLoading(false);
     };
-    if (id) load();
+    if (id) load(); else setLoading(false);
   }, [id, type]);
 
   if (loading) return <div className="p-10 text-center font-bold text-slate-600">Generating Tax Invoice...</div>;

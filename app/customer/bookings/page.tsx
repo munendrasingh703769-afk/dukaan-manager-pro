@@ -98,7 +98,7 @@ export default function CustomerBookingsPage() {
               )}
               <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-100">
                 <button onClick={() => setChatBookingId(String(b.id))} className="flex-1 bg-indigo-50 text-indigo-700 border border-indigo-200 py-2 rounded-lg text-xs font-bold">💬 Chat</button>
-                <Link href={`/customer/invoice?bookingId=${b.id}`} className="flex-1 bg-emerald-600 text-white py-2 rounded-lg text-xs font-bold text-center">🧾 Invoice</Link>
+                <Link href={`/customer/invoice?type=booking&id=${b.id}`} className="flex-1 bg-emerald-600 text-white py-2 rounded-lg text-xs font-bold text-center">🧾 Invoice</Link>
                 {b?.payment_status !== 'paid' && b?.payment_status !== 'pending_verification' && (
                   <button onClick={() => openPayModal(b)} className="flex-1 bg-blue-600 text-white py-2 rounded-lg text-xs font-bold">💳 Pay UPI</button>
                 )}
