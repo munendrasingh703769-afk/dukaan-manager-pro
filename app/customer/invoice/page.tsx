@@ -77,7 +77,7 @@ function InvoiceContent() {
             date: new Date(b.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
             biz, ownerProf,
             cust: { ...(prof || {}), full_name: b.customer_name || prof?.full_name || 'Customer', phone: b.customer_phone || b.phone || prof?.phone || '', email: b.customer_email || prof?.email || '' },
-            discount: Number(b.discount_amount ?? b.discount ?? 0),
+            discount: Number(b.discount_amount ?? b.discount ?? 0), payStatus: b.payment_status || "unpaid", payMethod: b.payment_method || "", utr: b.utr_number || "",
             address: b.address || prof?.address || '',
             items: allRows
           });
@@ -94,7 +94,7 @@ function InvoiceContent() {
             date: new Date(o.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
             biz, ownerProf,
             cust: { ...(prof || {}), full_name: o.customer_name || prof?.full_name || 'Customer', phone: o.customer_phone || o.phone || prof?.phone || '', email: o.customer_email || prof?.email || '' },
-            discount: Number(o.discount_amount ?? o.discount ?? 0),
+            discount: Number(o.discount_amount ?? o.discount ?? 0), payStatus: o.payment_status || "unpaid", payMethod: o.payment_method || "", utr: o.utr_number || "",
             address: o.shipping_address || prof?.address || '',
             items: rawItems.map((it: any) => {
               const rate = Number(it.price ?? it.unit_price ?? it.selling_price ?? 0), qty = Number(it.quantity ?? it.qty ?? 1);
@@ -114,7 +114,10 @@ function InvoiceContent() {
 
   const subTotal = data.items.reduce((s: number, x: any) => s + x.rate * x.qty, 0);
   const taxTotal = data.items.reduce((s: number, x: any) => s + (x.taxAmt || 0), 0);
-  const billDiscount = Number(data.discount || 0);
+  const itemSavingsTotal = data.items.reduce((s: number, x: any) => s + Number(x.itemSaved || 0), 0);
+    const billDiscount = Number(data.discount || 0);
+    const totalSaved = itemSavingsTotal + billDiscount;
+    const isPaid = ["paid", "completed", "verified", "success"].includes(String(data.payStatus || "").toLowerCase());
   const grandTotal = Math.max(0, subTotal + taxTotal - billDiscount);
   const partsQty = data.items.filter((x: any) => !x.isService).reduce((s: number, x: any) => s + x.qty, 0);
     const serviceCount = data.items.filter((x: any) => x.isService).length;
@@ -168,6 +171,7 @@ function InvoiceContent() {
               <p className="text-blue-200">Invoice #: <strong className="text-white">{data.invNo}</strong></p>
               <p className="text-blue-200 mt-0.5">Invoice Date: <strong className="text-white">{data.date}</strong></p>
               <p className="text-blue-200 mt-0.5">Due Date: <strong className="text-white">{data.date}</strong></p>
+              <p className="mt-1"><span className={`inline-block px-2 py-0.5 rounded text-[10px] font-black uppercase ${isPaid ? "bg-emerald-500 text-white" : "bg-red-500 text-white"}`}>{isPaid ? "✅ PAID" : "⏳ UNPAID"}</span></p>
               {data.biz?.state && <p className="text-blue-200 mt-0.5">State: <strong className="text-white">{data.biz.state}</strong></p>}
             </div>
           </div>
@@ -210,7 +214,7 @@ function InvoiceContent() {
                       <p className="font-bold text-slate-900">{it.name}</p>
                       {it.hsn && it.hsn !== '-' && <p className="text-[10px] text-slate-500">HSN/SAC: {it.hsn}</p>}
                     </td>
-                    <td className="py-2.5 px-2 text-right">₹{it.rate.toFixed(2)}</td>
+                    <td className="py-2.5 px-2 text-right">{it.mrp > it.rate && <span className="block text-[9px] line-through text-slate-400">₹{it.mrp.toFixed(2)}</span>}₹{it.rate.toFixed(2)}</td>
                     <td className="py-2.5 px-2 text-right">{it.isService ? <span className="text-[10px] font-bold bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded">Service</span> : it.qty}</td>
                     <td className="py-2.5 px-2 text-right">₹{(it.rate * it.qty).toFixed(2)}</td>
                     {data.biz?.gstin && <td className="py-2.5 px-2 text-right">₹{(it.taxAmt || 0).toFixed(2)} ({it.gst}%)</td>}
@@ -228,7 +232,9 @@ function InvoiceContent() {
               <div className="flex justify-between text-slate-700"><span>CGST {data.biz?.gstin ? "" : "(N/A)"}:</span><strong>₹{(taxTotal / 2).toFixed(2)}</strong></div>
               <div className="flex justify-between text-slate-700"><span>SGST {data.biz?.gstin ? "" : "(N/A)"}:</span><strong>₹{(taxTotal / 2).toFixed(2)}</strong></div>
               <div className="flex justify-between text-slate-800 border-t border-slate-300 pt-1"><span>Total GST Amount:</span><strong>₹{taxTotal.toFixed(2)}</strong></div>
-              {billDiscount > 0 && <div className="flex justify-between text-emerald-700"><span>Bill Discount:</span><strong>-₹{billDiscount.toFixed(2)}</strong></div>}
+              {itemSavingsTotal > 0 && <div className="flex justify-between text-emerald-700"><span>Item MRP Discount:</span><strong>-₹{itemSavingsTotal.toFixed(2)}</strong></div>}
+            {billDiscount > 0 && <div className="flex justify-between text-emerald-700"><span>Coupon / Bill Discount:</span><strong>-₹{billDiscount.toFixed(2)}</strong></div>}
+            {totalSaved > 0 && <div className="bg-emerald-100 text-emerald-900 text-[11px] font-black px-2.5 py-1 rounded-lg text-center">🎉 Total Customer Savings: ₹{totalSaved.toFixed(2)}</div>}
               <div className="flex justify-between text-sm font-black bg-[#0F172A] text-amber-400 px-3 py-2 rounded-lg mt-1">
                 <span>Grand Total Amount:</span><span>₹{grandTotal.toFixed(2)}</span>
               </div>
@@ -250,7 +256,7 @@ function InvoiceContent() {
                   <p className="text-[10px] font-bold text-blue-700 mt-1 break-all">UPI: {upiId}</p>
                 </>
               ) : (
-                <p className="text-slate-600"><strong className="text-slate-800">Payment Mode:</strong> Direct to Seller</p>
+                <p className="text-slate-600"><strong className="text-slate-800">Payment Status:</strong> <span className={isPaid ? "text-emerald-700 font-black" : "text-red-600 font-black"}>{isPaid ? "PAID" : "UNPAID / DUE"}</span>{data.utr && <span className="block text-[10px] text-slate-500 mt-0.5">Ref / UTR: {data.utr}</span>}</p>
               )}
             </div>
             <div>
