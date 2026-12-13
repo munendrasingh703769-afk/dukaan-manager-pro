@@ -77,7 +77,7 @@ export default function CustomerBookingsPage() {
     if (!reviewForm.name) return alert("Please enter your name");
     
     const { error } = await supabase.from('reviews').insert([{
-      provider_business_id: selectedBooking.services.business_id,
+      provider_business_id: (selectedBooking?.services?.business_id || selectedBooking?.provider_business_id || selectedBooking?.business_id),
       customer_name: reviewForm.name,
       rating: reviewForm.rating,
       review_text: reviewForm.text
