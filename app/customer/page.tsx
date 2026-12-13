@@ -235,6 +235,13 @@ export default function CustomerSuperAppHome() {
           <span className="text-xs font-bold bg-white/20 px-2.5 py-1 rounded-xl">खोलें ›</span>
         </Link>
         <PlanStatusBanner roleType="customer" upgradeHref="/pricing" />
+        <Link href="/customer/marketplace" className="block bg-gradient-to-r from-emerald-600 to-teal-700 text-white p-3 rounded-2xl shadow-sm flex items-center justify-between">
+          <div>
+            <p className="text-xs font-black">🤝 Apna Purana Saman / Room / Coaching / Hath ka Kaam</p>
+            <p className="text-[10px] text-emerald-100 mt-0.5">Chhoti personal post dalein (Bade business ke liye Provider Dashboard)</p>
+          </div>
+          <span className="text-xs font-black bg-white text-emerald-800 px-2.5 py-1 rounded-xl shrink-0 ml-2">+ Post ›</span>
+        </Link>
         {activeTab === 'services' && (
           <div className="bg-white rounded-2xl p-3.5 border shadow-sm">
             <div className="flex justify-between items-center mb-3">

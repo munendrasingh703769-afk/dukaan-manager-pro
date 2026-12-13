@@ -1239,6 +1239,31 @@ export default function AdminDashboardPage() {
 
         {activeTab === 'plans' && (
         <div className="bg-white p-4 rounded-2xl shadow-sm space-y-3">
+          {listings.filter((l: any) => l.status === "pending_approval").length > 0 && (
+            <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
+              <h3 className="text-xs font-black text-amber-900">⏳ Pending Customer Posts ({listings.filter((l: any) => l.status === "pending_approval").length})</h3>
+              {listings.filter((l: any) => l.status === "pending_approval").map((item: any) => (
+                <div key={item.id} className="bg-white p-2.5 rounded-lg border flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-black text-slate-900 truncate">{item.title} — ₹{item.price}</p>
+                    <p className="text-[10px] text-slate-500">{item.category_name} • {item.city || ""} • Ph: {item.contact_phone || ""}</p>
+                  </div>
+                  <div className="flex gap-1.5 shrink-0">
+                    <button type="button" onClick={async () => {
+                      await supabase.from("marketplace_listings").update({ status: "active" }).eq("id", item.id);
+                      setListings((prev: any[]) => prev.map((x) => x.id === item.id ? { ...x, status: "active" } : x));
+                      alert("✅ Post Approved & Now Public!");
+                    }} className="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-black">Approve</button>
+                    <button type="button" onClick={async () => {
+                      await supabase.from("marketplace_listings").update({ status: "rejected" }).eq("id", item.id);
+                      setListings((prev: any[]) => prev.map((x) => x.id === item.id ? { ...x, status: "rejected" } : x));
+                      alert("❌ Post Rejected");
+                    }} className="bg-red-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-black">Reject</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           <h2 className="text-sm font-black text-slate-900">👑 Manage Subscription Plans (Customer & Business)</h2>
           <p className="text-[11px] text-slate-500">Kisi bhi plan ki keemat (Price), avadhi (Days) aur suvidhayein (Features) badalkar Save dabayein.</p>
           <div className="space-y-3">

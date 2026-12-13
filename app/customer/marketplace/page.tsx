@@ -35,8 +35,8 @@ export default function CustomerMarketplacePage() {
   const [postSaving, setPostSaving] = useState(false);
   const [postUploading, setPostUploading] = useState(false);
   const [postForm, setPostForm] = useState({
-    module_name: "Property Marketplace",
-    category_name: "House / Villa",
+    module_name: "Local Community & Classified",
+    category_name: "",
     listing_type: "For Sale",
     title: "",
     price: "",
@@ -75,7 +75,7 @@ export default function CustomerMarketplacePage() {
         seller_user_id: userId,
         seller_type: "customer",
         module_name: postForm.module_name,
-        category_name: postForm.category_name,
+        category_name: postForm.category_name.trim() || "Personal / Home Work",
         listing_type: postForm.listing_type,
         title: postForm.title.trim(),
         price: Number(postForm.price),
@@ -87,11 +87,11 @@ export default function CustomerMarketplacePage() {
         contact_phone: (postForm.contact_phone || custPhone).trim(),
         description: postForm.description.trim(),
         image_urls: postForm.image_urls,
-        status: "active",
+        status: "pending_approval",
       }]).select().single();
       if (error) throw error;
       if (data) setListings((prev) => [data, ...prev]);
-      alert("Aapki listing live publish ho gayi hai!");
+      alert("✅ Aapki post Admin approval ke liye bhej di gayi hai! Approve hote hi public dikhegi.");
       setIsPostOpen(false);
       setPostForm({ ...postForm, title: "", price: "", description: "", image_urls: [] });
     } catch (err: any) {
@@ -196,6 +196,7 @@ export default function CustomerMarketplacePage() {
 
   const filtered = listings
     .filter((item) => {
+      if (item.status !== "active" && item.seller_user_id !== userId) return false;
       if (showOnlyFavs && !favIds.includes(item.id)) return false;
       if (selectedModule !== 'All' && item.module_name !== selectedModule) return false;
       if (selectedType !== 'All' && item.listing_type !== selectedType) return false;
@@ -389,7 +390,10 @@ export default function CustomerMarketplacePage() {
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
           <form onSubmit={handleCustomerPostSubmit} className="bg-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-4 space-y-3 shadow-2xl">
             <div className="flex justify-between items-center border-b pb-2">
-              <h3 className="font-black text-sm text-slate-900">Post Property / Vehicle / Item</h3>
+              <div>
+            <h3 className="font-black text-sm text-slate-900">Apna Chhota Kaam / Purana Saman Post Karein</h3>
+            <p className="text-[10px] text-amber-700 font-bold mt-0.5">Max 2 Posts • Max ₹25,000 • Admin Approval ke baad Public hoga</p>
+          </div>
               <button type="button" onClick={() => setIsPostOpen(false)} className="text-slate-400 font-bold">X</button>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -409,7 +413,8 @@ export default function CustomerMarketplacePage() {
                 <option value="Exchange">Exchange</option>
               </select>
             </div>
-            <input required placeholder="Title (e.g. Honda Shine 2022 / 2 BHK Flat) *" value={postForm.title} onChange={(e) => setPostForm({ ...postForm, title: e.target.value })} className="w-full p-2.5 border rounded-xl text-xs" />
+            <input placeholder="Khud se Category / Kaam ka naam likhein (e.g. Home Cake, Tuition, Single Room)" value={postForm.category_name} onChange={(e) => setPostForm({ ...postForm, category_name: e.target.value })} className="w-full p-2.5 border rounded-xl text-xs bg-blue-50/40" />
+        <input required placeholder="Title (e.g. Purana Mobile, Single Room Rent, Home Cake) *" value={postForm.title} onChange={(e) => setPostForm({ ...postForm, title: e.target.value })} className="w-full p-2.5 border rounded-xl text-xs" />
             <div className="grid grid-cols-2 gap-2">
               <input required type="number" placeholder="Price / Rent (₹) *" value={postForm.price} onChange={(e) => setPostForm({ ...postForm, price: e.target.value })} className="p-2.5 border rounded-xl text-xs" />
               <input required placeholder="Contact Mobile *" value={postForm.contact_phone || custPhone} onChange={(e) => setPostForm({ ...postForm, contact_phone: e.target.value })} className="p-2.5 border rounded-xl text-xs" />
