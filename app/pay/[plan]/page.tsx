@@ -72,7 +72,7 @@ export default function PayPage() {
   const isCustomerPlan = selected.plan_tier === 'customer' || String(selected.plan_code).startsWith('CUST_');
   const displayPlans = isCustomerPlan ? plans.filter((p) => p.plan_tier === 'customer') : plans.filter((p) => p.plan_tier !== 'customer');
   const upiLink = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent('VyapaarSetu')}&am=${selected.price}&cu=INR&tn=${encodeURIComponent(selected.plan_name)}`;
-    const qrUrl = `https://qrserver.com{encodeURIComponent(upiLink)}`;
+    const qrUrl = "https://quickchart.io" + encodeURIComponent(upiLink);
 
   return (
     <main className="min-h-screen bg-[#F1F3F6] p-4 pb-24">
