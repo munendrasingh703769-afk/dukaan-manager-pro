@@ -66,7 +66,7 @@ function InvoiceContent() {
           const srvOnly = parts.length > 0 && rawTotal >= partsSum ? rawTotal - partsSum : rawTotal;
           const gst = biz?.gstin ? Number(srv?.gst_percent || 0) : 0;
           const allRows = [
-            { name: srv?.name || b.service_name || b.title || 'Service Charge', hsn: srv?.hsn_code || '9987', rate: srvOnly, qty: 1, gst, taxAmt: srvOnly * (gst / 100), total: srvOnly * (1 + gst / 100) },
+            { isService: true, name: srv?.name || b.service_name || b.title || 'Service Charge', hsn: srv?.hsn_code || '9987', rate: srvOnly, qty: 1, gst, taxAmt: srvOnly * (gst / 100), total: srvOnly * (1 + gst / 100) },
             ...parts.map((p: any) => {
               const r = Number(p.price || 0), q = Number(p.qty || 1), g = biz?.gstin ? Number(p.gst_percent || 0) : 0;
               return { name: p.name || 'Material / Part', hsn: p.hsn_code || '-', rate: r, qty: q, gst: g, taxAmt: r * q * (g / 100), total: r * q * (1 + g / 100) };
@@ -116,7 +116,8 @@ function InvoiceContent() {
   const taxTotal = data.items.reduce((s: number, x: any) => s + (x.taxAmt || 0), 0);
   const billDiscount = Number(data.discount || 0);
   const grandTotal = Math.max(0, subTotal + taxTotal - billDiscount);
-  const totalQty = data.items.reduce((s: number, x: any) => s + x.qty, 0);
+  const partsQty = data.items.filter((x: any) => !x.isService).reduce((s: number, x: any) => s + x.qty, 0);
+    const serviceCount = data.items.filter((x: any) => x.isService).length;
 
   const sellerName = (data.biz?.name && data.biz.name.trim().toLowerCase() !== 'testing') ? data.biz.name.trim() : (data.ownerProf?.full_name || 'Authorized Seller');
   const proprietorName = data.biz?.owner_name || data.biz?.proprietor_name || data.ownerProf?.full_name || '';
@@ -210,7 +211,7 @@ function InvoiceContent() {
                       {it.hsn && it.hsn !== '-' && <p className="text-[10px] text-slate-500">HSN/SAC: {it.hsn}</p>}
                     </td>
                     <td className="py-2.5 px-2 text-right">₹{it.rate.toFixed(2)}</td>
-                    <td className="py-2.5 px-2 text-right">{it.qty}</td>
+                    <td className="py-2.5 px-2 text-right">{it.isService ? <span className="text-[10px] font-bold bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded">Service</span> : it.qty}</td>
                     <td className="py-2.5 px-2 text-right">₹{(it.rate * it.qty).toFixed(2)}</td>
                     {data.biz?.gstin && <td className="py-2.5 px-2 text-right">₹{(it.taxAmt || 0).toFixed(2)} ({it.gst}%)</td>}
                     <td className="py-2.5 px-2 text-right font-bold">₹{it.total.toFixed(2)}</td>
@@ -235,7 +236,7 @@ function InvoiceContent() {
           </div>
 
           <div className="border-y border-slate-200 py-2 my-3 flex justify-between text-[10px] text-slate-700">
-            <span>Total Items / Qty: {data.items.length} / {totalQty}</span>
+            <span>{serviceCount > 0 ? `Service: ${serviceCount} • Parts/Items Qty: ${partsQty}` : `Total Items / Qty: ${data.items.length} / ${partsQty}`}</span>
             <span>Amount in words: <strong>INR {numToWords(grandTotal)} Only.</strong></span>
           </div>
 
