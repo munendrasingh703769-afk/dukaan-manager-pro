@@ -39,7 +39,7 @@ export async function getSubscriptionDetails(
     .order('created_at', { ascending: false });
 
   const activeSub = (subList || []).find((s: any) => {
-    const isAct = (s.status || '').toLowerCase() === 'active';
+    const isAct = ['active', 'expired'].includes((s.status || '').toLowerCase());
     const code = (s.plan_code || '').toUpperCase();
     return roleType === 'customer' ? (isAct && code.startsWith('CUST_')) : (isAct && !code.startsWith('CUST_'));
   });
