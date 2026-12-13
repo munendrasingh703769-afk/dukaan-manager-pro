@@ -34,10 +34,7 @@ export default function PricingPage() {
       <div className="max-w-4xl mx-auto">
         <div className="flex justify-between items-center mb-4">
           <Link href="/customer" className="text-xs font-bold text-blue-700 bg-white px-3 py-1.5 rounded-xl shadow-sm">← Back</Link>
-          <div className="bg-white p-1 rounded-xl shadow-sm flex gap-1">
-            <button onClick={() => setMode('customer')} className={`px-3 py-1 rounded-lg text-xs font-black ${mode === 'customer' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Customer Plans</button>
-            <button onClick={() => setMode('business')} className={`px-3 py-1 rounded-lg text-xs font-black ${mode === 'business' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Business Plans</button>
-          </div>
+          <span className="bg-blue-600 text-white px-3 py-1 rounded-xl text-xs font-black shadow-sm">👑 Customer Plans</span>
         </div>
 
         {mode === 'customer' ? (
