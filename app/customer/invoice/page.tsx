@@ -145,7 +145,7 @@ function InvoiceContent() {
                 {data.biz?.gstin ? 'TAX INVOICE' : 'BILL OF SUPPLY'}
               </span>
               <h1 className="text-lg font-black tracking-tight text-white leading-snug">{sellerName}</h1>
-              {proprietorName && <p className="text-[11px] text-amber-200 font-semibold">Prop./Owner: {proprietorName}</p>}
+              {proprietorName && proprietorName.trim().toLowerCase() !== sellerName.trim().toLowerCase() && <p className="text-[11px] text-amber-200 font-semibold">Prop./Owner: {proprietorName}</p>}
               {sellerAddr && <p className="text-[11px] text-blue-100 mt-0.5">{sellerAddr}</p>}
               <p className="text-[11px] text-blue-100 mt-0.5">
                 {sellerPhone && <span>Ph: {sellerPhone}</span>}
@@ -273,12 +273,16 @@ function InvoiceContent() {
             </div>
           </div>
 
-          {data.biz?.terms && (
-            <div className="mt-4 pt-2 border-t border-slate-200 text-[10px] text-slate-600">
-              <p className="font-bold text-slate-800">Terms & Conditions:</p>
-              <p className="whitespace-pre-line">{data.biz.terms}</p>
-            </div>
-          )}
+          <div className="mt-4 pt-2.5 border-t border-slate-200 text-[10px] text-slate-600 space-y-1">
+            <p className="font-black text-slate-800 uppercase tracking-wide">Terms & Conditions (Legal Declaration):</p>
+            {data.biz?.terms && <p className="whitespace-pre-line text-slate-700">{data.biz.terms}</p>}
+            <ol className="list-decimal pl-4 space-y-0.5 text-slate-600">
+              <li>Goods or services once sold/delivered will be governed by the Seller's return, warranty, and service policy.</li>
+              <li>Please verify the items, quantity, and amount at the time of delivery/completion.</li>
+              <li>All disputes are subject to the local jurisdiction of the Seller's registered business address ({data.biz?.city || data.ownerProf?.city || "Local Court"}).</li>
+              <li>This is a computer-generated invoice issued directly by <strong>{sellerName}</strong>.</li>
+            </ol>
+          </div>
 
           {/* SMALL TECHNOLOGY PLATFORM FOOTER ONLY */}
           <div className="mt-5 pt-2.5 border-t border-slate-200 text-center text-[10px] text-slate-400">
