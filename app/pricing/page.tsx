@@ -1,216 +1,125 @@
-'use client'
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { createClient } from '@/lib/supabase/client';
+import { getSubscriptionDetails, SubscriptionDetails } from '@/lib/planLimits';
 
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { createClient } from '@/lib/supabase/client'
-
-type Plan = {
-  id: string
-  plan_code: string
-  plan_name: string
-  plan_tier: string
-  duration_days: number
-  price: number
-  max_workers: number
-  max_businesses: number
-  display_order: number
-}
+type Plan = { id: string; plan_code: string; plan_name: string; plan_tier: string; duration_days: number; price: number; display_order: number; description?: string };
 
 export default function PricingPage() {
-  const supabase = createClient()
-
-  const [plans, setPlans] = useState<Plan[]>([])
-  const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [selectedTier, setSelectedTier] = useState<'basic' | 'standard' | 'premium' | 'enterprise'>('basic')
+  const supabase = createClient();
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [mode, setMode] = useState<'customer' | 'business'>('customer');
+  const [bizTier, setBizTier] = useState<'basic' | 'standard' | 'premium' | 'enterprise'>('basic');
+  const [custSub, setCustSub] = useState<SubscriptionDetails | null>(null);
 
   useEffect(() => {
     async function load() {
-      const { data } = await supabase
-        .from('subscription_plans')
-        .select('*')
-        .eq('is_active', true)
-        .order('display_order')
-      setPlans((data ?? []) as Plan[])
-      setLoading(false)
+      const { data } = await supabase.from('subscription_plans').select('*').eq('is_active', true).order('display_order');
+      setPlans((data ?? []) as Plan[]);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) setCustSub(await getSubscriptionDetails(supabase, user.id, 'customer'));
+      setLoading(false);
     }
-    load()
-  }, [])
+    load();
+  }, []);
+  if (loading) return <main className="p-6 text-center font-bold text-blue-600">Loading Plans...</main>;
 
-  const tierPlans = plans.filter((p) => p.plan_tier === selectedTier)
-
-  const tierInfo = {
-    basic: { name: 'Basic', desc: '1 business, 2 workers — chhoti dukaan ke liye' },
-    standard: { name: 'Standard', desc: '2 businesses, 5 workers — badhti dukaan ke liye' },
-    premium: { name: 'Premium', desc: '5 businesses, 15 workers — bade business ke liye' },
-    enterprise: { name: 'Enterprise', desc: '10 businesses, 30 workers — multi-business ke liye' },
-  }
-
-  if (loading) return <main className="p-4">Loading...</main>
+  const customerPlans = plans.filter((p) => p.plan_tier === 'customer');
+  const businessPlans = plans.filter((p) => p.plan_tier === bizTier);
 
   return (
-    <main className="min-h-screen bg-gray-100 p-4">
-      <div className="mx-auto max-w-5xl">
-        <div className="text-center">
-          <Link href="/" className="text-blue-600 text-sm">← Home</Link>
-          <h1 className="mt-4 text-3xl font-bold text-gray-900">Apna Plan Chuno</h1>
-          <p className="mt-2 text-gray-600">
-            15 din ka free trial khatam hone ke baad, apna plan choose karein
-          </p>
-        </div>
-
-        <div className="mt-8 flex flex-wrap justify-center gap-2">
-          {(['basic', 'standard', 'premium', 'enterprise'] as const).map((tier) => (
-            <button
-              key={tier}
-              type="button"
-              onClick={() => setSelectedTier(tier)}
-              className={`rounded-full px-5 py-2 text-sm font-medium ${
-                selectedTier === tier
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-white text-gray-700 border'
-              }`}
-            >
-              {tierInfo[tier].name}
-            </button>
-          ))}
-        </div>
-
-        <p className="mt-4 text-center text-sm text-gray-600">{tierInfo[selectedTier].desc}</p>
-
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {tierPlans.map((plan) => {
-            const months = Math.round(plan.duration_days / 30)
-            const perMonth = Math.round(plan.price / months)
-            return (
-              <div
-                key={plan.id}
-                onClick={() => setSelectedPlan(plan.plan_code)}
-                className={`cursor-pointer rounded-2xl bg-white p-6 shadow transition ${
-                  selectedPlan === plan.plan_code
-                    ? 'border-2 border-blue-600 ring-2 ring-blue-200'
-                    : months === 12
-                    ? 'border-2 border-blue-600'
-                    : 'border border-gray-200'
-                }`}
-              >
-                {months === 12 && (
-                  <div className="mb-3 inline-block rounded-full bg-blue-600 px-3 py-1 text-xs font-bold text-white">
-                    SABSE SASTA
-                  </div>
-                )}
-                <h3 className="text-lg font-bold text-gray-900">
-                  {months === 1 ? '1 Mahina' : months === 3 ? '3 Mahine' : '1 Saal'}
-                </h3>
-                <div className="mt-3">
-                  <span className="text-3xl font-bold text-gray-900">₹{plan.price}</span>
-                  <span className="ml-1 text-sm text-gray-500">
-                    /{months === 1 ? 'month' : months === 3 ? '3m' : 'year'}
-                  </span>
-                </div>
-                {months > 1 && (
-                  <p className="mt-1 text-xs text-green-600 font-medium">
-                    ₹{perMonth}/month
-                  </p>
-                )}
-                <ul className="mt-4 space-y-2 text-sm text-gray-700">
-                  <li>✅ {plan.max_workers} workers</li>
-                  <li>✅ {plan.max_businesses} business{plan.max_businesses > 1 ? 'es' : ''}</li>
-                  <li>✅ Unlimited bills</li>
-                  <li>✅ GST invoice</li>
-                  <li>✅ Stock management</li>
-                  <li>✅ Reports</li>
-                </ul>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setSelectedPlan(plan.plan_code)
-                    window.location.href = `/pay/${plan.plan_code}`
-                  }}
-                  className={`mt-6 w-full rounded px-4 py-3 text-white font-medium ${
-                    selectedPlan === plan.plan_code ? 'bg-green-600' : 'bg-blue-600'
-                  }`}
-                >
-                  {selectedPlan === plan.plan_code ? '✅ Selected' : 'Ye Plan Chuno'}
-                </button>
-              </div>
-            )
-          })}
-        </div>
-
-        <div className="mt-10 rounded-2xl bg-white p-6 shadow">
-          <h2 className="text-xl font-bold text-gray-900">Saare Plans ki Tulna</h2>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="p-2 text-left">Feature</th>
-                  <th className="p-2 text-center">Basic</th>
-                  <th className="p-2 text-center">Standard</th>
-                  <th className="p-2 text-center">Premium</th>
-                  <th className="p-2 text-center">Enterprise</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-t">
-                  <td className="p-2">Workers</td>
-                  <td className="p-2 text-center">2</td>
-                  <td className="p-2 text-center">5</td>
-                  <td className="p-2 text-center">15</td>
-                  <td className="p-2 text-center">30</td>
-                </tr>
-                <tr className="border-t">
-                  <td className="p-2">Businesses</td>
-                  <td className="p-2 text-center">1</td>
-                  <td className="p-2 text-center">2</td>
-                  <td className="p-2 text-center">5</td>
-                  <td className="p-2 text-center">10</td>
-                </tr>
-                <tr className="border-t">
-                  <td className="p-2">GST Invoice</td>
-                  <td className="p-2 text-center">✅</td>
-                  <td className="p-2 text-center">✅</td>
-                  <td className="p-2 text-center">✅</td>
-                  <td className="p-2 text-center">✅</td>
-                </tr>
-                <tr className="border-t">
-                  <td className="p-2">Stock Management</td>
-                  <td className="p-2 text-center">✅</td>
-                  <td className="p-2 text-center">✅</td>
-                  <td className="p-2 text-center">✅</td>
-                  <td className="p-2 text-center">✅</td>
-                </tr>
-                <tr className="border-t">
-                  <td className="p-2">Reports</td>
-                  <td className="p-2 text-center">✅</td>
-                  <td className="p-2 text-center">✅</td>
-                  <td className="p-2 text-center">✅</td>
-                  <td className="p-2 text-center">✅</td>
-                </tr>
-                <tr className="border-t">
-                  <td className="p-2">Multi-Branch</td>
-                  <td className="p-2 text-center">❌</td>
-                  <td className="p-2 text-center">❌</td>
-                  <td className="p-2 text-center">✅</td>
-                  <td className="p-2 text-center">✅</td>
-                </tr>
-                <tr className="border-t">
-                  <td className="p-2">CA Access</td>
-                  <td className="p-2 text-center">❌</td>
-                  <td className="p-2 text-center">✅</td>
-                  <td className="p-2 text-center">✅</td>
-                  <td className="p-2 text-center">✅</td>
-                </tr>
-              </tbody>
-            </table>
+    <main className="min-h-screen bg-[#F1F3F6] p-4 pb-24">
+      <div className="max-w-4xl mx-auto">
+        <div className="flex justify-between items-center mb-4">
+          <Link href="/customer" className="text-xs font-bold text-blue-700 bg-white px-3 py-1.5 rounded-xl shadow-sm">← Back</Link>
+          <div className="bg-white p-1 rounded-xl shadow-sm flex gap-1">
+            <button onClick={() => setMode('customer')} className={`px-3 py-1 rounded-lg text-xs font-black ${mode === 'customer' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Customer Plans</button>
+            <button onClick={() => setMode('business')} className={`px-3 py-1 rounded-lg text-xs font-black ${mode === 'business' ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>Business Plans</button>
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-gray-500">
-          * Payment gateway next phase me aayega. Abhi test mode me sab free.
-        </p>
+        {mode === 'customer' ? (
+          <div className="space-y-4">
+            <div className="bg-gradient-to-r from-slate-900 to-blue-900 text-white rounded-2xl p-4 shadow">
+              <h1 className="text-lg font-black">VyapaarSetu Customer Plus Plans</h1>
+              <p className="text-[11px] text-blue-200 mt-1">Free Shopping और Free Digital Udhaar Khata हमेशा मुफ्त रहेंगे। VIP फायदे पाने के लिए प्लान चुनें:</p>
+              {custSub?.status === 'Active' && (
+                <div className="mt-2.5 bg-white/10 rounded-xl p-2.5 text-[11px]">
+                  Active: <b>{custSub.planName}</b> • Expires: <b>{custSub.expiryDateFormatted}</b> ({custSub.remainingDays} days left)
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {customerPlans.map((plan) => {
+                const months = Math.max(1, Math.round(plan.duration_days / 30));
+                const perMonth = Math.round(plan.price / months);
+                const isPopular = plan.plan_code === 'CUST_6M';
+                const isBest = plan.plan_code === 'CUST_12M';
+                const perks = (plan.description || 'Priority Service • Zero Fee • Express Delivery').split('•').map((x) => x.trim()).filter(Boolean);
+                return (
+                  <div key={plan.id} className={`relative bg-white rounded-2xl p-4 shadow-sm border-2 flex flex-col justify-between ${isBest ? 'border-amber-400' : isPopular ? 'border-blue-600' : 'border-slate-100'}`}>
+                    {(isBest || isPopular) && (
+                      <span className={`absolute -top-3 right-3 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow ${isBest ? 'bg-amber-400 text-slate-950' : 'bg-blue-600 text-white'}`}>
+                        {isBest ? '👑 BEST VALUE' : '🔥 POPULAR'}
+                      </span>
+                    )}
+                    <div>
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h2 className="text-base font-black text-slate-900">{plan.plan_name}</h2>
+                          <p className="text-xs font-bold text-slate-500">{months} {months === 1 ? 'Month' : 'Months'} ({plan.duration_days} Days)</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-2xl font-black text-blue-700">₹{plan.price}</p>
+                          <p className="text-[10px] font-bold text-emerald-700">₹{perMonth}/month</p>
+                        </div>
+                      </div>
+                      <ul className="mt-3 space-y-1.5 border-t pt-2.5">
+                        {perks.map((perk, idx) => (
+                          <li key={idx} className="text-xs text-slate-700 flex items-center gap-1.5">
+                            <span className="text-emerald-600 font-bold">✓</span><span>{perk}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <Link href={`/pay/${plan.plan_code}`} className={`mt-4 block w-full text-center py-2.5 rounded-xl text-xs font-black shadow-sm ${isBest ? 'bg-amber-400 text-slate-950' : 'bg-blue-600 text-white'}`}>
+                      {custSub?.status === 'Active' ? 'Renew & Extend Validity ›' : `Activate ₹${plan.price} Plan ›`}
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="bg-white rounded-2xl p-3.5 border border-slate-200 text-[11px] text-slate-600 space-y-1">
+              <p className="font-black text-slate-800">📋 महत्वपूर्ण नियम व शर्तें (Terms & Renewal Policy):</p>
+              <p>• <b>Free Benefits Safe:</b> सामान्य शॉपिंग और डिजिटल उधार खाता सभी ग्राहकों के लिए आजीवन मुफ्त हैं।</p>
+              <p>• <b>No Loss on Renewal:</b> प्लान रिन्यू करने पर आपके पहले से बचे हुए दिन (Remaining Days) नए प्लान की वैधता में अपने-आप जुड़ जाएंगे।</p>
+              <p>• <b>Verified Activation:</b> पेमेंट वेरिफिकेशन सफल होने के तुरंत बाद ही प्लान एक्टिवेट होगा; पेमेंट फेल होने पर प्लान चालू नहीं होगा।</p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap justify-center gap-2">
+              {(['basic', 'standard', 'premium', 'enterprise'] as const).map((t) => (
+                <button key={t} onClick={() => setBizTier(t)} className={`px-4 py-1.5 rounded-full text-xs font-bold capitalize ${bizTier === t ? 'bg-blue-600 text-white' : 'bg-white border'}`}>{t}</button>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {businessPlans.map((p) => (
+                <div key={p.id} className="bg-white rounded-2xl p-4 border shadow-sm">
+                  <h3 className="font-black text-sm">{p.plan_name}</h3>
+                  <p className="text-2xl font-black text-blue-700 mt-1">₹{p.price}</p>
+                  <p className="text-xs text-slate-500">{p.duration_days} Days</p>
+                  <Link href={`/pay/${p.plan_code}`} className="mt-3 block w-full bg-blue-600 text-white text-center py-2 rounded-xl text-xs font-bold">Select Plan</Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </main>
-  )
+  );
 }

@@ -310,7 +310,7 @@ export default function CustomerSuperAppHome() {
             { label: 'Digital Khata', icon: '📒', bg: 'bg-indigo-50 border-indigo-100', href: '/khata' },
             { label: 'Tax Invoices', icon: '🧾', bg: 'bg-emerald-50 border-emerald-100', href: '/customer/orders' },
             { label: 'All Services', icon: '🧰', bg: 'bg-amber-50 border-amber-100', href: '/customer/explore' },
-            { label: 'Upgrade Plan', icon: '👑', bg: 'bg-rose-50 border-rose-100', href: '/pricing' }
+            { label: 'My Rides', icon: '🚖', bg: 'bg-purple-50 border-purple-100', href: '/customer/my-rides' }
           ].map((q) => (
             <Link key={q.label} href={q.href} className={`${q.bg} border rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center shadow-sm`}>
               <span className="text-xl mb-1">{q.icon}</span>
