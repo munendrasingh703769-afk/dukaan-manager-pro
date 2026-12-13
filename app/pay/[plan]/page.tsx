@@ -53,7 +53,7 @@ export default function PayPage() {
     const { error } = await supabase.from('subscriptions').insert([{
       owner_id: user.id,
       plan_code: selected.plan_code,
-      status: 'active',
+      status: 'pending',
       amount_paid: selected.price,
       payment_method: `upi_verified_${utr.trim()}`,
       current_period_start: new Date(now).toISOString(),
@@ -62,7 +62,7 @@ export default function PayPage() {
 
     setSubmitting(false);
     if (error) return alert('❌ Payment Verification Failed: ' + error.message);
-    alert('✅ Payment Verified! Aapka plan activate ho gaya hai (bache hue din bhi jud gaye hain).');
+    alert('✅ Payment Request Admin ko bhej di gayi hai! UTR verify hote hi aapka plan activate ho jayega.');
     router.push('/customer');
   };
 
