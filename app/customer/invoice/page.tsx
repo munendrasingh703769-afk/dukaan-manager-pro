@@ -29,24 +29,27 @@ function InvoiceContent() {
   const [loading, setLoading] = useState(true);
 
   const resolvePartner = async (record: any, srv?: any) => {
-    const bizId = record?.business_id || record?.provider_business_id || srv?.business_id;
+    const candidateBizIds = [record?.provider_business_id, record?.business_id, srv?.business_id, record?.provider_id].filter(Boolean);
     let biz: any = null;
-    if (bizId) {
-      const res = await supabase.from('businesses').select('*').eq('id', bizId).maybeSingle();
-      biz = res.data;
+    for (const bid of candidateBizIds) {
+      const res = await supabase.from("businesses").select("*").eq("id", bid).maybeSingle();
+      if (res.data) { biz = res.data; break; }
     }
-    const ownerId = biz?.owner_id || record?.provider_id || record?.seller_id || srv?.owner_id;
-    if (!biz && ownerId) {
-      const res = await supabase.from('businesses').select('*').eq('owner_id', ownerId).limit(1).maybeSingle();
-      biz = res.data;
+    const ownerIds = [biz?.owner_id, record?.provider_id, record?.seller_id, srv?.owner_id].filter(Boolean);
+    if (!biz) {
+      for (const oid of ownerIds) {
+        const res = await supabase.from("businesses").select("*").eq("owner_id", oid).limit(1).maybeSingle();
+        if (res.data) { biz = res.data; break; }
+      }
     }
     let ownerProf: any = null;
-    if (ownerId) {
-      const res = await supabase.from('profiles').select('full_name, phone, email, address, city, pincode').eq('id', ownerId).maybeSingle();
-      ownerProf = res.data;
+    for (const oid of ownerIds) {
+      const res = await supabase.from("profiles").select("full_name, phone, email, address, city, pincode").eq("id", oid).maybeSingle();
+      if (res.data) { ownerProf = res.data; break; }
     }
     return { biz: biz || {}, ownerProf: ownerProf || {} };
   };
+
   useEffect(() => {
     const load = async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -162,7 +165,8 @@ function InvoiceContent() {
             <p className="text-[9px] font-bold text-amber-300 uppercase tracking-widest">ORIGINAL FOR RECIPIENT</p>
             <div className="mt-2 bg-white/10 border border-amber-400/40 rounded-xl p-2 text-left text-[11px]">
               <p className="text-blue-200">Invoice #: <strong className="text-white">{data.invNo}</strong></p>
-              <p className="text-blue-200 mt-0.5">Date: <strong className="text-white">{data.date}</strong></p>
+              <p className="text-blue-200 mt-0.5">Invoice Date: <strong className="text-white">{data.date}</strong></p>
+              <p className="text-blue-200 mt-0.5">Due Date: <strong className="text-white">{data.date}</strong></p>
               {data.biz?.state && <p className="text-blue-200 mt-0.5">State: <strong className="text-white">{data.biz.state}</strong></p>}
             </div>
           </div>
@@ -216,19 +220,16 @@ function InvoiceContent() {
             </table>
           </div>
 
-          {/* TOTALS */}
+          {/* DETAILED TAX & TOTAL SUMMARY */}
           <div className="border-t-2 border-[#0F172A] mt-3 pt-3 flex justify-end">
-            <div className="w-64 space-y-1 text-xs">
-              <div className="flex justify-between"><span>Taxable Amount</span><strong>₹{subTotal.toFixed(2)}</strong></div>
-              {data.biz?.gstin && taxTotal > 0 && (
-                <>
-                  <div className="flex justify-between"><span>CGST</span><strong>₹{(taxTotal / 2).toFixed(2)}</strong></div>
-                  <div className="flex justify-between"><span>SGST</span><strong>₹{(taxTotal / 2).toFixed(2)}</strong></div>
-                </>
-              )}
-              {billDiscount > 0 && <div className="flex justify-between text-emerald-700"><span>Discount</span><strong>-₹{billDiscount.toFixed(2)}</strong></div>}
-              <div className="flex justify-between text-sm font-black bg-[#0F172A] text-amber-400 px-2.5 py-1.5 rounded-lg mt-1">
-                <span>Grand Total</span><span>₹{grandTotal.toFixed(2)}</span>
+            <div className="w-72 space-y-1.5 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div className="flex justify-between text-slate-700"><span>Taxable Total Amount:</span><strong>₹{subTotal.toFixed(2)}</strong></div>
+              <div className="flex justify-between text-slate-700"><span>CGST {data.biz?.gstin ? "" : "(N/A)"}:</span><strong>₹{(taxTotal / 2).toFixed(2)}</strong></div>
+              <div className="flex justify-between text-slate-700"><span>SGST {data.biz?.gstin ? "" : "(N/A)"}:</span><strong>₹{(taxTotal / 2).toFixed(2)}</strong></div>
+              <div className="flex justify-between text-slate-800 border-t border-slate-300 pt-1"><span>Total GST Amount:</span><strong>₹{taxTotal.toFixed(2)}</strong></div>
+              {billDiscount > 0 && <div className="flex justify-between text-emerald-700"><span>Bill Discount:</span><strong>-₹{billDiscount.toFixed(2)}</strong></div>}
+              <div className="flex justify-between text-sm font-black bg-[#0F172A] text-amber-400 px-3 py-2 rounded-lg mt-1">
+                <span>Grand Total Amount:</span><span>₹{grandTotal.toFixed(2)}</span>
               </div>
             </div>
           </div>
