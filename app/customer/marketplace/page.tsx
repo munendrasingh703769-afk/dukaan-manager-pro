@@ -49,21 +49,27 @@ export default function CustomerMarketplacePage() {
   });
 
   const handlePostPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length) return;
+    const room = 10 - postForm.image_urls.length;
+    if (room <= 0) return alert("Maximum 10 photos hi upload kar sakte hain.");
     setPostUploading(true);
     try {
-      const ext = file.name.split(".").pop();
-      const path = "marketplace/customer/" + Date.now() + "." + ext;
-      const { error } = await supabase.storage.from("product-images").upload(path, file, { upsert: true });
-      if (error) throw error;
-      const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-      if (data?.publicUrl) setPostForm((p) => ({ ...p, image_urls: [data.publicUrl] }));
+      const added: string[] = [];
+      for (const file of files.slice(0, room)) {
+        const ext = file.name.split(".").pop() || "jpg";
+        const path = "marketplace/customer/" + Date.now() + "-" + Math.random().toString(36).slice(2, 7) + "." + ext;
+        const { error } = await supabase.storage.from("product-images").upload(path, file, { upsert: true });
+        if (error) throw error;
+        const { data } = supabase.storage.from("product-images").getPublicUrl(path);
+        if (data?.publicUrl) added.push(data.publicUrl);
+      }
+      setPostForm((prev) => ({ ...prev, image_urls: [...prev.image_urls, ...added] }));
     } catch (err: any) {
       alert("Upload error: " + err.message);
-    } finally {
-      setPostUploading(false);
     }
+    setPostUploading(false);
   };
 
   const handleCustomerPostSubmit = async (e: React.FormEvent) => {
@@ -441,7 +447,7 @@ export default function CustomerMarketplacePage() {
             </div>
             <textarea rows={2} placeholder="Details / Condition..." value={postForm.description} onChange={(e) => setPostForm({ ...postForm, description: e.target.value })} className="w-full p-2.5 border rounded-xl text-xs" />
             <button disabled={postSaving || postUploading} className="w-full py-3 bg-emerald-600 text-white rounded-xl text-xs font-extrabold">
-              {postSaving ? "Publishing..." : "Publish Listing Now"}
+              {postSaving ? "Publishing..." : "Submit for Admin Approval"}
             </button>
           </form>
         </div>
