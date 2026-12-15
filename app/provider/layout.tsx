@@ -1,4 +1,5 @@
 "use client";
+import RoleGuard from "@/components/RoleGuard";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -247,7 +248,7 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
         </>
       )}
 
-      <main className="p-3 md:p-6 max-w-5xl mx-auto">{children}</main>
+      <main className="p-3 md:p-6 max-w-5xl mx-auto"><RoleGuard allowed={["provider"]}>{children}</RoleGuard></main>
     </div>
   );
 }
