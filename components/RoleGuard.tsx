@@ -47,7 +47,9 @@ export default function RoleGuard({
         .select('role, user_type')
         .eq('id', user.id)
         .maybeSingle();
-      const rawRole = String(prof?.role || prof?.user_type || 'customer').toLowerCase();
+      const r1 = String(prof?.role || '').toLowerCase();
+        const r2 = String(prof?.user_type || '').toLowerCase();
+        const rawRole = (r1 === 'admin' || r2 === 'admin') ? 'admin' : (r2 || r1 || 'customer');
       if (!matchesAllowed(rawRole, allowed)) {
         router.replace(homeForRole(rawRole));
         return;
