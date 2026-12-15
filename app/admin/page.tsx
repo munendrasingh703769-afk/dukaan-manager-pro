@@ -720,7 +720,7 @@ export default function AdminDashboardPage() {
 
                   if (userRoleFilter === 'all') return true;
                   if (userRoleFilter === 'customer') {
-                    return (uType === 'customer' || (!uType && !biz)) && !biz;
+                    return uType === 'customer' || (!uType && !biz);
                   }
                   if (userRoleFilter === 'service_provider') {
                     return uType !== 'customer' && (uType.includes('provider') || bType.includes('provider'));
