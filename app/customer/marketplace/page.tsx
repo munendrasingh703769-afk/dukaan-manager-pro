@@ -441,9 +441,17 @@ export default function CustomerMarketplacePage() {
             </div>
             <div>
               <label className="text-[11px] font-bold text-slate-700 block mb-1">Upload Photo</label>
-              <input type="file" accept="image/*" onChange={handlePostPhoto} disabled={postUploading} className="w-full text-xs" />
-              {postUploading && <p className="text-xs text-blue-600 font-bold mt-1">Photo upload ho rahi hai...</p>}
-              {postForm.image_urls[0] && <img src={postForm.image_urls[0]} alt="" className="w-20 h-20 object-cover rounded-xl mt-2 border" />}
+              <input type="file" accept="image/*" multiple onChange={handlePostPhoto} disabled={postUploading || postForm.image_urls.length >= 10} className="w-full text-xs" />
+            <p className="text-[10px] text-slate-500 mt-1">{postForm.image_urls.length}/10 photos uploaded</p>
+            {postUploading && <p className="text-xs text-blue-600 font-bold mt-1">Photos upload ho rahi hain...</p>}
+            <div className="grid grid-cols-4 gap-2 mt-2">
+              {postForm.image_urls.map((u, i) => (
+                <div key={u + i} className="relative">
+                  <img src={u} alt="" className="w-full h-16 object-cover rounded-xl border" />
+                  <button type="button" onClick={() => setPostForm((prev) => ({ ...prev, image_urls: prev.image_urls.filter((_, k) => k !== i) }))} className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-black">✕</button>
+                </div>
+              ))}
+            </div>
             </div>
             <textarea rows={2} placeholder="Details / Condition..." value={postForm.description} onChange={(e) => setPostForm({ ...postForm, description: e.target.value })} className="w-full p-2.5 border rounded-xl text-xs" />
             <button disabled={postSaving || postUploading} className="w-full py-3 bg-emerald-600 text-white rounded-xl text-xs font-extrabold">
