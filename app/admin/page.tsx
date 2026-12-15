@@ -723,7 +723,7 @@ export default function AdminDashboardPage() {
                     return (uType === 'customer' || (!uType && !biz)) && !biz;
                   }
                   if (userRoleFilter === 'service_provider') {
-                    return uType.includes('provider') || bType.includes('provider');
+                    return uType !== 'customer' && (uType.includes('provider') || bType.includes('provider'));
                   }
                   if (userRoleFilter === 'manufacturer') {
                     return uType.includes('manufactur') || bType.includes('manufactur');
@@ -745,7 +745,7 @@ export default function AdminDashboardPage() {
                   const biz = businesses.find((b: any) => b.owner_id === u.id);
                   const uT = String(u.user_type || '').toLowerCase();
                   const bT = String(biz?.business_type || '').toLowerCase();
-                  const effectiveRole = (uT.includes('provider') || bT.includes('provider')) ? 'service_provider' : (uT.includes('manufactur') || bT.includes('manufactur')) ? 'manufacturer' : (uT === 'owner' || biz) ? 'owner' : 'customer';
+                  const effectiveRole = uT === 'customer' ? 'customer' : (uT.includes('provider') || bT.includes('provider')) ? 'service_provider' : (uT.includes('manufactur') || bT.includes('manufactur')) ? 'manufacturer' : (uT === 'owner' || biz) ? 'owner' : 'customer';
                   return (
                     <div key={String(u.id)} className="p-3 border rounded-2xl flex flex-wrap justify-between items-center gap-2">
                       <div className="min-w-0">
