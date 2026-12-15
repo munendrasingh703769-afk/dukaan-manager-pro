@@ -143,6 +143,8 @@ export default function MutualKhataPage() {
   if (loading) return <div className="min-h-screen flex items-center justify-center font-bold text-blue-600">Loading Digital Khata...</div>;
 
   const activeParty = selectedKey ? partyList.find((p) => p.key === selectedKey) : null;
+  const shownGet = activeParty ? (activeParty.balance > 0 ? activeParty.balance : 0) : totalToGet;
+  const shownGive = activeParty ? (activeParty.balance < 0 ? Math.abs(activeParty.balance) : 0) : totalToGive;
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
@@ -163,11 +165,11 @@ export default function MutualKhataPage() {
         <div className="grid grid-cols-2 gap-3">
           <div className="bg-white p-3.5 rounded-2xl border border-emerald-200 shadow-sm">
             <p className="text-[11px] font-bold text-slate-500">{lang === "hi" ? "आपको लेना है (You Will Get)" : "You Will Get"}</p>
-            <p className="text-xl font-black text-emerald-600 mt-0.5">₹{totalToGet.toFixed(0)}</p>
+            <p className="text-xl font-black text-emerald-600 mt-0.5">₹{shownGet.toFixed(0)}</p>
           </div>
           <div className="bg-white p-3.5 rounded-2xl border border-rose-200 shadow-sm">
             <p className="text-[11px] font-bold text-slate-500">{lang === "hi" ? "आपको देना है (You Will Give)" : "You Will Give"}</p>
-            <p className="text-xl font-black text-rose-600 mt-0.5">₹{totalToGive.toFixed(0)}</p>
+            <p className="text-xl font-black text-rose-600 mt-0.5">₹{shownGive.toFixed(0)}</p>
           </div>
         </div>
 
