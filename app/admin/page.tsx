@@ -1267,7 +1267,7 @@ export default function AdminDashboardPage() {
           <h2 className="text-sm font-black text-slate-900">👑 Manage Subscription Plans (Customer & Business)</h2>
           <p className="text-[11px] text-slate-500">Kisi bhi plan ki keemat (Price), avadhi (Days) aur suvidhayein (Features) badalkar Save dabayein.</p>
           <div className="space-y-3">
-            {plans.map((pl: any) => (
+            {plans.filter((pl: any) => pl.is_active !== false).map((pl: any) => (
               <div key={pl.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-black text-blue-700">{pl.plan_code} ({pl.plan_tier})</span>
