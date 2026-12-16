@@ -497,6 +497,7 @@ export default function AdminDashboardPage() {
   if (authStatus === 'checking') return <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm font-bold text-slate-600">Loading Admin Master Panel...</div>;
   if (authStatus === 'denied') return null;
 
+  const activeUsersList = profiles.filter((p) => !p.is_deleted && String(p.user_type || '').toLowerCase() !== 'admin');
   const activeSubList = subscriptions.filter((s) => String(s.status || "").toLowerCase() === "active");
   const activePlanHolders = activeUsersList.filter((u: any) => {
     const b = businesses.find((bx: any) => bx.owner_id === u.id);
@@ -514,7 +515,6 @@ export default function AdminDashboardPage() {
     return acc + (Number(matchedPlan?.price) || 0);
   }, 0);
   const totalRevenue = subRev > 0 ? subRev : holderRev;
-  const activeUsersList = profiles.filter((p) => !p.is_deleted && String(p.user_type || '').toLowerCase() !== 'admin');
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-100 via-indigo-50/40 to-slate-100 pb-14">
@@ -778,7 +778,7 @@ export default function AdminDashboardPage() {
                         <button type="button" onClick={() => setUpgradeModalUser({ user: u, role: effectiveRole })} className="px-2.5 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-extrabold">
                           Upgrade
                         </button>
-                        {hasActivePlan && (
+                        {(biz?.subscription_status === 'active' || u.subscription_status === 'active') && (
                           <button type="button" onClick={async () => {
                             if (!confirm("Kya aap is user ka active plan cancel karna chahte hain?")) return;
                             await supabase.from("profiles").update({ subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null }).eq("id", u.id);
