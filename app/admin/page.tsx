@@ -497,9 +497,23 @@ export default function AdminDashboardPage() {
   if (authStatus === 'checking') return <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm font-bold text-slate-600">Loading Admin Master Panel...</div>;
   if (authStatus === 'denied') return null;
 
-  const activePlansCount = subscriptions.filter((s) => s.status === 'active').length;
-  const pendingCount = subscriptions.filter((s) => s.status === 'pending').length;
-  const totalRevenue = subscriptions.filter((s) => s.status === 'active').reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
+  const activeSubList = subscriptions.filter((s) => String(s.status || "").toLowerCase() === "active");
+  const activePlanHolders = activeUsersList.filter((u: any) => {
+    const b = businesses.find((bx: any) => bx.owner_id === u.id);
+    const pCode = String(b?.subscription_plan || u.subscription_plan || "").trim();
+    const subSt = String(b?.subscription_status || u.subscription_status || "").toLowerCase();
+    return Boolean(pCode) && subSt !== "cancelled" && subSt !== "expired";
+  });
+  const activePlansCount = Math.max(activeSubList.length, activePlanHolders.length);
+  const pendingCount = subscriptions.filter((s) => String(s.status || "").toLowerCase() === "pending").length;
+  const subRev = activeSubList.reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
+  const holderRev = activePlanHolders.reduce((acc, u: any) => {
+    const b = businesses.find((bx: any) => bx.owner_id === u.id);
+    const code = String(b?.subscription_plan || u.subscription_plan || "").toUpperCase();
+    const matchedPlan = safePlans.find((pl: any) => String(pl.plan_code || "").toUpperCase() === code);
+    return acc + (Number(matchedPlan?.price) || 0);
+  }, 0);
+  const totalRevenue = subRev > 0 ? subRev : holderRev;
   const activeUsersList = profiles.filter((p) => !p.is_deleted && String(p.user_type || '').toLowerCase() !== 'admin');
 
   return (
@@ -764,6 +778,18 @@ export default function AdminDashboardPage() {
                         <button type="button" onClick={() => setUpgradeModalUser({ user: u, role: effectiveRole })} className="px-2.5 py-1 bg-blue-600 text-white rounded-lg text-[10px] font-extrabold">
                           Upgrade
                         </button>
+                        {hasActivePlan && (
+                          <button type="button" onClick={async () => {
+                            if (!confirm("Kya aap is user ka active plan cancel karna chahte hain?")) return;
+                            await supabase.from("profiles").update({ subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null }).eq("id", u.id);
+                            if (biz?.id) await supabase.from("businesses").update({ subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null }).eq("id", biz.id);
+                            await supabase.from("subscriptions").update({ status: "cancelled" }).eq("owner_id", u.id).eq("status", "active");
+                            alert("✅ Plan cancel kar diya gaya hai!");
+                            window.location.reload();
+                          }} className="px-2.5 py-1 bg-amber-600 text-white rounded-lg text-[10px] font-extrabold">
+                            Cancel Plan
+                          </button>
+                        )}
                         <button type="button" onClick={() => handleDeleteUserSafe(u)} className="px-2.5 py-1 bg-rose-600 text-white rounded-lg text-[10px] font-extrabold">
                           Delete
                         </button>
