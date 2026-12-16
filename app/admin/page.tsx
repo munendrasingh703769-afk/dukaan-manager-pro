@@ -778,7 +778,7 @@ export default function AdminDashboardPage() {
               const matchingPlans = role === 'manufacturer'
                 ? []
                 : role === 'customer'
-                ? safePlans.filter((p: any) => String(p.role_type || '').toLowerCase() === 'customer')
+                ? safePlans.filter((p: any) => p.is_active !== false && String(p.plan_tier || p.role_type || '').toLowerCase() === 'customer')
                 : safePlans.filter((p: any) => String(p.role_type || 'owner').toLowerCase() !== 'customer');
 
               return (
