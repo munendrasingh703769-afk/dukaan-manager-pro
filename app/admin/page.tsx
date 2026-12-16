@@ -511,7 +511,7 @@ export default function AdminDashboardPage() {
   const holderRev = activePlanHolders.reduce((acc, u: any) => {
     const b = businesses.find((bx: any) => bx.owner_id === u.id);
     const code = String(b?.subscription_plan || u.subscription_plan || "").toUpperCase();
-    const matchedPlan = safePlans.find((pl: any) => String(pl.plan_code || "").toUpperCase() === code);
+    const matchedPlan = (Array.isArray(allPlans) ? allPlans : []).find((pl: any) => String(pl.plan_code || "").toUpperCase() === code);
     return acc + (Number(matchedPlan?.price) || 0);
   }, 0);
   const totalRevenue = subRev > 0 ? subRev : holderRev;
