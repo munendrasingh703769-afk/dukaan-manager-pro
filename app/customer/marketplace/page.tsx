@@ -125,7 +125,7 @@ export default function CustomerMarketplacePage() {
       const { data: listData } = await supabase
         .from('marketplace_listings')
         .select('*')
-        .eq('status', 'active')
+        .or(userId ? `status.eq.active,and(seller_user_id.eq.${userId},status.eq.pending_approval)` : `status.eq.active`)
         .order('created_at', { ascending: false });
 
       setListings(listData || []);
