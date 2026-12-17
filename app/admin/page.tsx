@@ -781,15 +781,15 @@ export default function AdminDashboardPage() {
                         {(biz?.subscription_status === 'active' || u.subscription_status === 'active') && (
                           <button type="button" onClick={async () => {
                             if (!confirm("Kya aap is user ka active plan cancel karna chahte hain?")) return;
-                            const { error: e1 } = await supabase.from("profiles").update({ subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null }).eq("id", u.id);
+                            const { error: e1 } = await supabase.from("profiles").update({ subscription_plan: null, subscription_status: "cancelled" }).eq("id", u.id);
                             if (e1) return alert("Profile error: " + e1.message);
                             if (biz?.id) {
-                              const { error: e2 } = await supabase.from("businesses").update({ subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null }).eq("id", biz.id);
+                              const { error: e2 } = await supabase.from("businesses").update({ subscription_plan: null, subscription_status: "cancelled" }).eq("id", biz.id);
                               if (e2) return alert("Business error: " + e2.message);
                             }
                             await supabase.from("subscriptions").update({ status: "cancelled" }).eq("owner_id", u.id).eq("status", "active");
-                            setProfiles((prev: any[]) => prev.map((x) => x.id === u.id ? { ...x, subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null } : x));
-                            if (biz?.id) setBusinesses((prev: any[]) => prev.map((x) => x.id === biz.id ? { ...x, subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null } : x));
+                            setProfiles((prev: any[]) => prev.map((x) => x.id === u.id ? { ...x, subscription_plan: null, subscription_status: "cancelled" } : x));
+                            if (biz?.id) setBusinesses((prev: any[]) => prev.map((x) => x.id === biz.id ? { ...x, subscription_plan: null, subscription_status: "cancelled" } : x));
                             alert("✅ Plan cancel kar diya gaya hai!");
                           }} className="px-2.5 py-1 bg-amber-600 text-white rounded-lg text-[10px] font-extrabold">
                             Cancel Plan
