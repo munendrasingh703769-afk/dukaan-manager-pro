@@ -1250,7 +1250,35 @@ export default function AdminDashboardPage() {
         {activeTab === 'marketplace' && (
           <div className="space-y-4">
             <form onSubmit={handleAddAffiliate} className="bg-white p-4 rounded-2xl border shadow-sm space-y-2.5">
-              <h2 className="text-sm font-black text-slate-900">Add Affiliate Product (Amazon/Flipkart)</h2>
+              {pendingPosts.length > 0 && (
+            <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
+              <h3 className="text-xs font-black text-amber-900">⏳ Pending Customer Posts ({pendingPosts.length})</h3>
+              {pendingPosts.map((item: any) => (
+                <div key={item.id} className="bg-white p-2.5 rounded-lg border flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-black text-slate-900 truncate">{item.title} — ₹{item.price}</p>
+                    <p className="text-[10px] text-slate-500">{item.category_name} • {item.city || ""} • Ph: {item.contact_phone || ""}</p>
+                  </div>
+                  <div className="flex gap-1.5 shrink-0">
+                    <button type="button" onClick={async () => {
+                      const { error } = await supabase.from("marketplace_listings").update({ status: "active" }).eq("id", item.id);
+                      if (error) return alert("Error: " + error.message);
+                      setPendingPosts((prev) => prev.filter((x) => x.id !== item.id));
+                      alert("✅ Post Approved & Now Public!");
+                    }} className="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-black">Approve</button>
+                    <button type="button" onClick={async () => {
+                      const { error } = await supabase.from("marketplace_listings").update({ status: "rejected" }).eq("id", item.id);
+                      if (error) return alert("Error: " + error.message);
+                      setPendingPosts((prev) => prev.filter((x) => x.id !== item.id));
+                      alert("❌ Post Rejected");
+                    }} className="bg-red-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-black">Reject</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          
+          <h2 className="text-sm font-black text-slate-900">Add Affiliate Product (Amazon/Flipkart)</h2>
               <input required value={affTitle} onChange={(e) => setAffTitle(e.target.value)} placeholder="Product Title" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
               <div className="grid grid-cols-2 gap-2">
                 <input required type="number" value={affPrice} onChange={(e) => setAffPrice(e.target.value)} placeholder="Price (₹)" className="p-2.5 border rounded-xl text-xs font-semibold" />
