@@ -21,6 +21,7 @@ export default function AdminDashboardPage() {
   const [upgradeModalUser, setUpgradeModalUser] = useState<any | null>(null);
   const [allPlans, setAllPlans] = useState<any[]>([]);
   const [pendingPosts, setPendingPosts] = useState<any[]>([]);
+  const [allMpPosts, setAllMpPosts] = useState<any[]>([]);
   const [txFilter, setTxFilter] = useState<'all' | 'active' | 'pending' | 'revenue'>('all');
 
   const [profiles, setProfiles] = useState<any[]>([]);
@@ -96,8 +97,9 @@ export default function AdminDashboardPage() {
       if (profRes.data) setProfiles(profRes.data);
       const { data: spData } = await supabase.from('subscription_plans').select('*').eq('is_active', true).order('display_order', { ascending: true });
       if (spData) setAllPlans(spData);
-      const { data: mpPending } = await supabase.from("marketplace_listings").select("*").eq("status", "pending_approval").order("created_at", { ascending: false });
-      setPendingPosts(mpPending || []);
+      const { data: mpAll } = await supabase.from("marketplace_listings").select("*").order("created_at", { ascending: false });
+      setAllMpPosts(mpAll || []);
+      setPendingPosts((mpAll || []).filter((x: any) => x.status === "pending_approval"));
       if (bizRes.data) setBusinesses(bizRes.data);
       if (subRes.data) setSubscriptions(subRes.data);
     } catch (e) { console.error(e); }
@@ -1278,6 +1280,27 @@ export default function AdminDashboardPage() {
             </div>
           )}
           
+          {allMpPosts.length > 0 && (
+            <div className="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <h3 className="text-xs font-black text-slate-900">🛍️ All Customer Marketplace Posts ({allMpPosts.length})</h3>
+              {allMpPosts.map((item: any) => (
+                <div key={item.id} className="bg-white p-2.5 rounded-lg border flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-black text-slate-900 truncate">{item.title} — ₹{item.price}</p>
+                    <p className="text-[10px] text-slate-500">{item.category_name} • Status: <span className="font-bold">{item.status}</span></p>
+                  </div>
+                  <button type="button" onClick={async () => {
+                    if (!confirm("Kya aap is marketplace post ko PERMANENTLY delete karna chahte hain?")) return;
+                    const { error } = await supabase.from("marketplace_listings").delete().eq("id", item.id);
+                    if (error) return alert("Delete error: " + error.message);
+                    setAllMpPosts((prev) => prev.filter((x) => x.id !== item.id));
+                    setPendingPosts((prev) => prev.filter((x) => x.id !== item.id));
+                    alert("🗑️ Post permanently delete ho gayi!");
+                  }} className="bg-red-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-black shrink-0">🗑️ Delete</button>
+                </div>
+              ))}
+            </div>
+          )}
           <h2 className="text-sm font-black text-slate-900">Add Affiliate Product (Amazon/Flipkart)</h2>
               <input required value={affTitle} onChange={(e) => setAffTitle(e.target.value)} placeholder="Product Title" className="w-full p-2.5 border rounded-xl text-xs font-semibold" />
               <div className="grid grid-cols-2 gap-2">

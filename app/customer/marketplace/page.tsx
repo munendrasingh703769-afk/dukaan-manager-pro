@@ -24,6 +24,9 @@ export default function CustomerMarketplacePage() {
   const [showOnlyFavs, setShowOnlyFavs] = useState(false);
 
   const [detailItem, setDetailItem] = useState<any>(null);
+  const [activeImgIdx, setActiveImgIdx] = useState(0);
+  const [zoomImg, setZoomImg] = useState<string | null>(null);
+  const [touchX, setTouchX] = useState<number | null>(null);
   const [inquiryItem, setInquiryItem] = useState<any>(null);
   const [inquiryType, setInquiryType] = useState('General Inquiry');
   const [custName, setCustName] = useState('');
@@ -40,6 +43,7 @@ export default function CustomerMarketplacePage() {
     listing_type: "For Sale",
     title: "",
     price: "",
+    mrp: "",
     city: "",
     area_locality: "",
     pincode: "",
@@ -85,6 +89,7 @@ export default function CustomerMarketplacePage() {
         listing_type: postForm.listing_type,
         title: postForm.title.trim(),
         price: Number(postForm.price),
+        mrp: postForm.mrp && Number(postForm.mrp) > Number(postForm.price) ? Number(postForm.mrp) : null,
         currency: "INR",
         is_negotiable: true,
         city: postForm.city.trim(),
@@ -99,7 +104,7 @@ export default function CustomerMarketplacePage() {
       if (data) setListings((prev) => [data, ...prev]);
       alert("✅ Aapki post Admin approval ke liye bhej di gayi hai! Approve hote hi public dikhegi.");
       setIsPostOpen(false);
-      setPostForm({ ...postForm, title: "", price: "", description: "", image_urls: [] });
+      setPostForm({ ...postForm, title: "", price: "", mrp: "", description: "", image_urls: [] });
     } catch (err: any) {
       alert("Error: " + err.message);
     } finally {
@@ -296,8 +301,11 @@ export default function CustomerMarketplacePage() {
                   <div>
                     <div className="relative h-48 bg-slate-100 flex items-center justify-center">
                       {item.image_urls?.[0] ? (
-                        <img src={item.image_urls[0]} alt={item.title} className="w-full h-full object-cover" />
-                      ) : (
+<>
+                        <img src={item.image_urls[0]} alt={item.title} className="w-full h-full object-contain bg-slate-50 p-1" />
+                    {item.image_urls.length > 1 && <span className="absolute bottom-2 right-2 bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">1/{item.image_urls.length} Photos</span>}
+                      </>
+) : (
                         <span className="text-xs font-bold text-slate-400">No Image Available</span>
                       )}
                       <span className="absolute top-2.5 left-2.5 bg-blue-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg">{item.listing_type}</span>
@@ -309,14 +317,14 @@ export default function CustomerMarketplacePage() {
                       <p className="text-[10px] font-extrabold text-indigo-600">{item.module_name} • {item.category_name}</p>
                       <h2 className="font-black text-slate-900 text-base">{item.title}</h2>
                       <p className="text-xl font-black text-emerald-700">
-                        ₹{item.price} {item.is_negotiable && <span className="text-[10px] text-slate-500 font-semibold">(Negotiable)</span>}
+                        ₹{item.price}{Number(item.mrp) > Number(item.price) && (<><span className="text-xs text-slate-400 line-through font-semibold ml-1.5">₹{item.mrp}</span><span className="ml-1.5 text-[10px] font-black bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded">{Math.round(((Number(item.mrp) - Number(item.price)) / Number(item.mrp)) * 100)}% OFF</span></>)} {item.is_negotiable && <span className="text-[10px] text-slate-500 font-semibold">(Negotiable)</span>}
                       </p>
                       <p className="text-xs text-slate-500">{[item.area_locality, item.city, item.pincode].filter(Boolean).join(', ')}</p>
                       {item.description && <p className="text-xs text-slate-600 line-clamp-2">{item.description}</p>}
                     </div>
                   </div>
                   <div className="p-3 bg-slate-50 border-t grid grid-cols-2 gap-2">
-                    <button onClick={() => setDetailItem(item)} className="py-2.5 bg-white border rounded-xl text-xs font-extrabold text-slate-800">View Details</button>
+                    <button onClick={() => { setActiveImgIdx(0); setDetailItem(item); }} className="py-2.5 bg-white border rounded-xl text-xs font-extrabold text-slate-800">View Details</button>
                     <button onClick={() => openInquiry(item, 'General Inquiry')} className="py-2.5 bg-blue-600 text-white rounded-xl text-xs font-extrabold">Contact / Inquiry</button>
                   </div>
                 </div>
@@ -329,9 +337,34 @@ export default function CustomerMarketplacePage() {
       {detailItem && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
           <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="relative h-52 bg-slate-100 flex items-center justify-center">
-              {detailItem.image_urls?.[0] ? (
-                <img src={detailItem.image_urls[0]} alt={detailItem.title} className="w-full h-full object-cover" />
+            <div
+              onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
+              onTouchEnd={(e) => {
+                if (touchX === null || !detailItem.image_urls?.length) return;
+                const dx = e.changedTouches[0].clientX - touchX;
+                const len = detailItem.image_urls.length;
+                if (dx < -40) setActiveImgIdx((i) => (i + 1) % len);
+                if (dx > 40) setActiveImgIdx((i) => (i - 1 + len) % len);
+                setTouchX(null);
+              }}
+              className="relative h-64 bg-slate-50 flex items-center justify-center select-none"
+            >
+              {detailItem.image_urls?.[activeImgIdx] ? (
+                <>
+                  <img
+                    src={detailItem.image_urls[activeImgIdx]}
+                    alt={detailItem.title}
+                    onClick={() => setZoomImg(detailItem.image_urls[activeImgIdx])}
+                    className="w-full h-full object-contain p-2 cursor-zoom-in"
+                  />
+                  <button type="button" onClick={() => setZoomImg(detailItem.image_urls[activeImgIdx])} className="absolute bottom-2 right-2 bg-black/70 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">🔍 Zoom ({activeImgIdx + 1}/{detailItem.image_urls.length})</button>
+                  {detailItem.image_urls.length > 1 && (
+                    <>
+                      <button type="button" onClick={() => setActiveImgIdx((i) => (i - 1 + detailItem.image_urls.length) % detailItem.image_urls.length)} className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 text-slate-900 font-black shadow">‹</button>
+                      <button type="button" onClick={() => setActiveImgIdx((i) => (i + 1) % detailItem.image_urls.length)} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 text-slate-900 font-black shadow">›</button>
+                    </>
+                  )}
+                </>
               ) : (
                 <span className="text-xs font-bold text-slate-400">No Image</span>
               )}
@@ -343,13 +376,13 @@ export default function CustomerMarketplacePage() {
                   <span className="text-[10px] font-extrabold bg-blue-50 text-blue-700 px-2 py-0.5 rounded">{detailItem.module_name} • {detailItem.listing_type}</span>
                   <h2 className="text-lg font-black text-slate-900 mt-1">{detailItem.title}</h2>
                 </div>
-                <p className="text-xl font-black text-emerald-700">₹{detailItem.price}</p>
+                <p className="text-xl font-black text-emerald-700">₹{detailItem.price}{Number(detailItem.mrp) > Number(detailItem.price) && (<><span className="text-xs text-slate-400 line-through font-semibold ml-1.5">₹{detailItem.mrp}</span><span className="ml-1.5 text-[10px] font-black bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded">{Math.round(((Number(detailItem.mrp) - Number(detailItem.price)) / Number(detailItem.mrp)) * 100)}% OFF</span></>)}</p>
               </div>
 
               {detailItem.image_urls?.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto">
                   {detailItem.image_urls.map((img: string, i: number) => (
-                    <img key={i} src={img} alt="" className="w-20 h-20 object-cover rounded-xl border shrink-0" />
+                    <img key={i} src={img} alt="" onClick={() => setActiveImgIdx(i)} className={`w-16 h-16 object-contain bg-slate-50 rounded-xl border-2 shrink-0 cursor-pointer ${activeImgIdx === i ? "border-blue-600" : "border-slate-200"}`} />
                   ))}
                 </div>
               )}
@@ -430,8 +463,9 @@ export default function CustomerMarketplacePage() {
             </div>
             <input placeholder="Khud se Category / Kaam ka naam likhein (e.g. Home Cake, Tuition, Single Room)" value={postForm.category_name} onChange={(e) => setPostForm({ ...postForm, category_name: e.target.value })} className="w-full p-2.5 border rounded-xl text-xs bg-blue-50/40" />
         <input required placeholder="Title (e.g. Purana Mobile, Single Room Rent, Home Cake) *" value={postForm.title} onChange={(e) => setPostForm({ ...postForm, title: e.target.value })} className="w-full p-2.5 border rounded-xl text-xs" />
-            <div className="grid grid-cols-2 gap-2">
-              <input required type="number" placeholder="Price / Rent (₹) *" value={postForm.price} onChange={(e) => setPostForm({ ...postForm, price: e.target.value })} className="p-2.5 border rounded-xl text-xs" />
+            <div className="grid grid-cols-3 gap-2">
+              <input type="number" placeholder="MRP ₹" value={postForm.mrp} onChange={(e) => setPostForm({ ...postForm, mrp: e.target.value })} className="p-2.5 border rounded-xl text-xs" />
+                <input required type="number" placeholder="Sale Rate ₹ *" value={postForm.price} onChange={(e) => setPostForm({ ...postForm, price: e.target.value })} className="p-2.5 border rounded-xl text-xs" />
               <input required placeholder="Contact Mobile *" value={postForm.contact_phone || custPhone} onChange={(e) => setPostForm({ ...postForm, contact_phone: e.target.value })} className="p-2.5 border rounded-xl text-xs" />
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -458,6 +492,12 @@ export default function CustomerMarketplacePage() {
               {postSaving ? "Publishing..." : "Submit for Admin Approval"}
             </button>
           </form>
+        </div>
+      )}
+    {zoomImg && (
+        <div onClick={() => setZoomImg(null)} className="fixed inset-0 bg-black/95 z-[60] flex items-center justify-center p-2 overflow-auto">
+          <button type="button" onClick={() => setZoomImg(null)} className="fixed top-4 right-4 bg-white text-slate-900 w-9 h-9 rounded-full font-black shadow">✕</button>
+          <img src={zoomImg} alt="" className="max-w-none max-h-[90vh] w-auto h-auto object-contain" />
         </div>
       )}
     </div>
