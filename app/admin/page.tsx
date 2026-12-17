@@ -505,7 +505,7 @@ export default function AdminDashboardPage() {
     const subSt = String(b?.subscription_status || u.subscription_status || "").toLowerCase();
     return Boolean(pCode) && subSt !== "cancelled" && subSt !== "expired";
   });
-  const activePlansCount = Math.max(activeSubList.length, activePlanHolders.length);
+  const activePlansCount = activePlanHolders.length;
   const pendingCount = subscriptions.filter((s) => String(s.status || "").toLowerCase() === "pending").length;
   const subRev = activeSubList.reduce((acc, s) => acc + (Number(s.amount) || 0), 0);
   const holderRev = activePlanHolders.reduce((acc, u: any) => {
@@ -787,7 +787,11 @@ export default function AdminDashboardPage() {
                               const { error: e2 } = await supabase.from("businesses").update({ subscription_status: "cancelled" }).eq("id", biz.id);
                               if (e2) return alert("Business error: " + e2.message);
                             }
-                            await supabase.from("subscriptions").update({ status: "cancelled" }).eq("owner_id", u.id).eq("status", "active");
+                            const prevPlanCode = String(biz?.subscription_plan || u.subscription_plan || "PLAN");
+                          const { data: updSubs } = await supabase.from("subscriptions").update({ status: "cancelled" }).eq("owner_id", u.id).eq("status", "active").select("id");
+                          if (!updSubs || updSubs.length === 0) {
+                            await supabase.from("subscriptions").insert({ owner_id: u.id, plan_code: prevPlanCode, status: "cancelled", amount: 0 });
+                          }
                             setProfiles((prev: any[]) => prev.map((x) => x.id === u.id ? { ...x, subscription_plan: null, subscription_status: "cancelled" } : x));
                             if (biz?.id) setBusinesses((prev: any[]) => prev.map((x) => x.id === biz.id ? { ...x, subscription_plan: null, subscription_status: "cancelled" } : x));
                             alert("✅ Plan cancel kar diya gaya hai!");
