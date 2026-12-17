@@ -539,9 +539,9 @@ export default function AdminDashboardPage() {
             onClick={() => { setActiveTab('overview'); setTxFilter('all'); }}
             className={`text-left p-3.5 rounded-2xl shadow-sm border transition-all ${txFilter === 'all' && activeTab === 'overview' ? 'bg-gradient-to-br from-blue-600 to-indigo-700 text-white border-blue-500 ring-2 ring-blue-300' : 'bg-gradient-to-br from-blue-50 to-indigo-50 text-slate-900 border-blue-200'}`}
           >
-            <p className={`text-[11px] font-bold ${txFilter === 'all' && activeTab === 'overview' ? 'text-blue-100' : 'text-blue-700'}`}>Total Subs</p>
-            <p className="text-2xl font-black mt-1">{subscriptions.length}</p>
-            <p className={`text-[9px] mt-0.5 ${txFilter === 'all' && activeTab === 'overview' ? 'text-blue-200' : 'text-slate-500'}`}>Tap for all</p>
+            <p className={`text-[11px] font-bold ${txFilter === 'all' && activeTab === 'overview' ? 'text-blue-100' : 'text-blue-700'}`}>Inactive Subs</p>
+            <p className="text-2xl font-black mt-1">{subscriptions.filter((s: any) => !["active", "pending"].includes(String(s.status || "").toLowerCase())).length}</p>
+            <p className={`text-[9px] mt-0.5 ${txFilter === 'all' && activeTab === 'overview' ? 'text-blue-200' : 'text-slate-500'}`}>Expired / Cancelled</p>
           </button>
 
           <button
@@ -623,7 +623,7 @@ export default function AdminDashboardPage() {
             <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
               <div className="flex flex-wrap justify-between items-center gap-2">
                 <h2 className="text-sm font-black text-slate-900">
-                  {txFilter === 'active' ? 'Active Plans Details' : txFilter === 'pending' ? 'Pending Requests Details' : txFilter === 'revenue' ? 'Revenue Transactions' : 'Recent Transactions'} ({subscriptions.length})
+                  {txFilter === 'active' ? 'Active Plans Details' : txFilter === 'pending' ? 'Pending Requests Details' : txFilter === 'revenue' ? 'Revenue Transactions' : 'Recent Transactions'} ({subscriptions.filter((s: any) => !["active", "pending"].includes(String(s.status || "").toLowerCase())).length})
                 </h2>
                 {txFilter !== 'all' && (
                   <button type="button" onClick={() => setTxFilter('all')} className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-[10px] font-extrabold">
@@ -781,11 +781,16 @@ export default function AdminDashboardPage() {
                         {(biz?.subscription_status === 'active' || u.subscription_status === 'active') && (
                           <button type="button" onClick={async () => {
                             if (!confirm("Kya aap is user ka active plan cancel karna chahte hain?")) return;
-                            await supabase.from("profiles").update({ subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null }).eq("id", u.id);
-                            if (biz?.id) await supabase.from("businesses").update({ subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null }).eq("id", biz.id);
+                            const { error: e1 } = await supabase.from("profiles").update({ subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null }).eq("id", u.id);
+                            if (e1) return alert("Profile error: " + e1.message);
+                            if (biz?.id) {
+                              const { error: e2 } = await supabase.from("businesses").update({ subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null }).eq("id", biz.id);
+                              if (e2) return alert("Business error: " + e2.message);
+                            }
                             await supabase.from("subscriptions").update({ status: "cancelled" }).eq("owner_id", u.id).eq("status", "active");
+                            setProfiles((prev: any[]) => prev.map((x) => x.id === u.id ? { ...x, subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null } : x));
+                            if (biz?.id) setBusinesses((prev: any[]) => prev.map((x) => x.id === biz.id ? { ...x, subscription_plan: null, subscription_status: "cancelled", plan_expires_at: null } : x));
                             alert("✅ Plan cancel kar diya gaya hai!");
-                            window.location.reload();
                           }} className="px-2.5 py-1 bg-amber-600 text-white rounded-lg text-[10px] font-extrabold">
                             Cancel Plan
                           </button>
@@ -1293,7 +1298,7 @@ export default function AdminDashboardPage() {
           <h2 className="text-sm font-black text-slate-900">👑 Manage Subscription Plans (Customer & Business)</h2>
           <p className="text-[11px] text-slate-500">Kisi bhi plan ki keemat (Price), avadhi (Days) aur suvidhayein (Features) badalkar Save dabayein.</p>
           <div className="space-y-3">
-            {plans.filter((pl: any) => pl.is_active !== false).map((pl: any) => (
+            {(Array.isArray(allPlans) ? allPlans : []).filter((pl: any) => pl.is_active !== false).map((pl: any) => (
               <div key={pl.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-black text-blue-700">{pl.plan_code} ({pl.plan_tier})</span>
