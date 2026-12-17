@@ -784,7 +784,7 @@ export default function AdminDashboardPage() {
                             const { error: e1 } = await supabase.from("profiles").update({ subscription_plan: null, subscription_status: "cancelled" }).eq("id", u.id);
                             if (e1) return alert("Profile error: " + e1.message);
                             if (biz?.id) {
-                              const { error: e2 } = await supabase.from("businesses").update({ subscription_plan: null, subscription_status: "cancelled" }).eq("id", biz.id);
+                              const { error: e2 } = await supabase.from("businesses").update({ subscription_status: "cancelled" }).eq("id", biz.id);
                               if (e2) return alert("Business error: " + e2.message);
                             }
                             await supabase.from("subscriptions").update({ status: "cancelled" }).eq("owner_id", u.id).eq("status", "active");
