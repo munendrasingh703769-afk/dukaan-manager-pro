@@ -1,5 +1,5 @@
-import AdminSupportSection from '@/components/AdminSupportSection';
 'use client';
+import AdminSupportSection from '@/components/AdminSupportSection';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
