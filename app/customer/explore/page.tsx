@@ -24,7 +24,8 @@ function ServicesHubContent() {
   const [custPhone, setCustPhone] = useState("");
   const [custAddress, setCustAddress] = useState("");
   const [bookDate, setBookDate] = useState(() => new Date().toISOString().split("T")[0]);
-  const [bookTime, setBookTime] = useState("10:00 AM");
+  const [bookTime, setBookTime] = useState("09:00 AM");
+  const [bookedSlots, setBookedSlots] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [bookingSaving, setBookingSaving] = useState(false);
 
@@ -135,7 +136,50 @@ function ServicesHubContent() {
     }
   };
 
-  const openActionModal = (srv: any, mode: "book" | "quote") => {
+  
+  const formatMinutesToTime = (mins: number) => {
+    const h24 = Math.floor(mins / 60) % 24;
+    const m = mins % 60;
+    const ampm = h24 >= 12 ? "PM" : "AM";
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    return `${String(h12).padStart(2, "0")}:${String(m).padStart(2, "0")} ${ampm}`;
+  };
+
+  const getAvailableSlots = (srv: any, dateStr: string, booked: string[]) => {
+    if (!srv) return [];
+    const dur = Number(srv.duration_minutes) || 60;
+    const is24 = Boolean(srv.is_24x7);
+    const startMin = is24 ? 0 : 9 * 60;
+    const endMin = is24 ? 24 * 60 : 20 * 60;
+    const now = new Date();
+    const todayStr = now.toISOString().split("T")[0];
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+
+    const slots: string[] = [];
+    for (let t = startMin; t + dur <= endMin; t += dur) {
+      if (dateStr === todayStr && t <= nowMins + 15) continue;
+      const label = formatMinutesToTime(t);
+      if (!booked.includes(label)) slots.push(label);
+    }
+    return slots;
+  };
+
+  const loadBookedSlots = async (bizId: string, dateStr: string) => {
+    if (!bizId || !dateStr) return [];
+    const { data } = await supabase
+      .from("service_bookings")
+      .select("booking_time, status")
+      .eq("business_id", bizId)
+      .gte("booking_date", `${dateStr}T00:00:00`)
+      .lte("booking_date", `${dateStr}T23:59:59`)
+      .neq("status", "cancelled")
+      .neq("status", "rejected");
+    const list = (data || []).map((b: any) => b.booking_time).filter(Boolean);
+    setBookedSlots(list);
+    return list;
+  };
+
+  const openActionModal = async (srv: any, mode: "book" | "quote") => {
     if (!hasActiveCustomerAccess()) {
       setDetailItem(null);
       setShowUpgradeModal(true);
@@ -144,6 +188,19 @@ function ServicesHubContent() {
     setDetailItem(null);
     setBookingMode(mode);
     setBookingItem(srv);
+    const now = new Date();
+    const isAfter7PM = now.getHours() >= 19 && !srv.is_24x7;
+    const targetDateObj = isAfter7PM ? new Date(now.getTime() + 86400000) : now;
+    let targetDate = targetDateObj.toISOString().split("T")[0];
+    let booked = await loadBookedSlots(srv.business_id, targetDate);
+    let free = getAvailableSlots(srv, targetDate, booked);
+    if (free.length === 0) {
+      targetDate = new Date(targetDateObj.getTime() + 86400000).toISOString().split("T")[0];
+      booked = await loadBookedSlots(srv.business_id, targetDate);
+      free = getAvailableSlots(srv, targetDate, booked);
+    }
+    setBookDate(targetDate);
+    setBookTime(free[0] || "");
   };
 
   const handleBookOrQuote = async (e: React.FormEvent) => {
@@ -301,7 +358,7 @@ function ServicesHubContent() {
                     <span className="text-xs font-bold text-slate-400">No Photo</span>
                   )}
                   <span className="absolute top-3 left-3 text-[10px] font-extrabold bg-white/95 text-blue-700 px-2.5 py-1 rounded-lg shadow-sm">
-                    {srv.service_categories?.name || "Service"}
+                    {srv.service_categories?.name || "Service"} {srv.is_24x7 ? "• 24/7" : ""}
                   </span>
                   {liveAvg && (
                     <span className="absolute top-3 right-3 text-[11px] font-black bg-amber-400 text-slate-900 px-2.5 py-1 rounded-lg shadow-sm">
@@ -477,8 +534,25 @@ function ServicesHubContent() {
             <input placeholder="आपका पूरा पता (House / Area / Pincode) *" value={custAddress} onChange={(e) => setCustAddress(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs" required />
             {bookingMode === "book" && (
               <div className="grid grid-cols-2 gap-2">
-                <input type="date" value={bookDate} onChange={(e) => setBookDate(e.target.value)} className="p-2.5 border rounded-xl text-xs" required />
-                <input placeholder="Time (e.g. 10:00 AM)" value={bookTime} onChange={(e) => setBookTime(e.target.value)} className="p-2.5 border rounded-xl text-xs" />
+                <input type="date" min={new Date().toISOString().split("T")[0]} value={bookDate} onChange={async (e) => {
+                    const d = e.target.value;
+                    setBookDate(d);
+                    const b = await loadBookedSlots(bookingItem?.business_id, d);
+                    const f = getAvailableSlots(bookingItem, d, b);
+                    setBookTime(f[0] || "");
+                  }} className="p-2.5 border rounded-xl text-xs" />
+                  {(() => {
+                    const freeSlots = getAvailableSlots(bookingItem, bookDate, bookedSlots);
+                    return freeSlots.length > 0 ? (
+                      <select value={bookTime} onChange={(e) => setBookTime(e.target.value)} className="p-2.5 border rounded-xl text-xs bg-white font-bold text-slate-800">
+                        {freeSlots.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
+                      </select>
+                    ) : (
+                      <div className="p-2.5 border border-rose-200 bg-rose-50 rounded-xl text-[11px] font-bold text-rose-700 flex items-center">
+                        Is date par koi khali slot nahi
+                      </div>
+                    );
+                  })()}
               </div>
             )}
             <textarea placeholder={bookingMode === "quote" ? "अपनी ज़रूरत लिखें ताकि सही रेट मिल सके..." : "काम का विवरण (Optional)"} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs" rows={2} />

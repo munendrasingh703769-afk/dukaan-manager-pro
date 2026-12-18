@@ -16,6 +16,8 @@ type Service = {
   pricing_type: string | null;
   service_area: string | null;
   availability_text: string | null;
+  duration_minutes?: number | null;
+  is_24x7?: boolean | null;
   whats_included: string | null;
   whats_not_included: string | null;
 };
@@ -70,6 +72,8 @@ export default function ProviderServicesPage() {
     image_url: '',
     service_area: '',
     availability_text: 'Mon - Sun, 9:00 AM - 8:00 PM',
+    duration_minutes: 60,
+    is_24x7: false,
     whats_included: '',
     whats_not_included: '',
   });
@@ -152,6 +156,8 @@ export default function ProviderServicesPage() {
       image_url: service.image_url || '',
       service_area: service.service_area || '',
       availability_text: service.availability_text || 'Mon - Sun, 9:00 AM - 8:00 PM',
+      duration_minutes: service.duration_minutes || 60,
+      is_24x7: Boolean(service.is_24x7),
       whats_included: service.whats_included || '',
       whats_not_included: service.whats_not_included || '',
     });
@@ -170,6 +176,8 @@ export default function ProviderServicesPage() {
       image_url: '',
       service_area: '',
       availability_text: 'Mon - Sun, 9:00 AM - 8:00 PM',
+    duration_minutes: 60,
+    is_24x7: false,
       whats_included: '',
       whats_not_included: '',
     });
@@ -196,7 +204,9 @@ export default function ProviderServicesPage() {
       subcategory_id: newService.subcategory_id || null,
       image_url: newService.image_url.trim() || null,
       service_area: newService.service_area.trim() || null,
-      availability_text: newService.availability_text.trim() || null,
+      availability_text: newService.is_24x7 ? '24/7 Available' : (newService.availability_text.trim() || '9:00 AM - 8:00 PM'),
+      duration_minutes: Number(newService.duration_minutes) || 60,
+      is_24x7: Boolean(newService.is_24x7),
       whats_included: newService.whats_included.trim() || null,
       whats_not_included: newService.whats_not_included.trim() || null,
     };
@@ -563,7 +573,27 @@ export default function ProviderServicesPage() {
               <textarea placeholder="Service details..." value={newService.description} onChange={(e) => setNewService({ ...newService, description: e.target.value })} className="w-full p-2.5 text-sm border border-gray-300 rounded-xl mt-1" rows={2} />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 bg-indigo-50/70 p-3 rounded-xl border border-indigo-100">
+                  <div>
+                    <label className="text-xs font-bold text-gray-700">Work Duration (समय) *</label>
+                    <select value={newService.duration_minutes} onChange={(e) => setNewService({ ...newService, duration_minutes: Number(e.target.value) })} className="w-full p-2.5 text-sm border border-gray-300 rounded-xl mt-1 bg-white">
+                      <option value={30}>30 Minutes</option>
+                      <option value={60}>1 Hour (60 min)</option>
+                      <option value={90}>1.5 Hours (90 min)</option>
+                      <option value={120}>2 Hours (120 min)</option>
+                      <option value={180}>3 Hours (180 min)</option>
+                      <option value={240}>4 Hours (240 min)</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-col justify-center">
+                    <label className="text-xs font-bold text-gray-700 mb-1">24/7 Service?</label>
+                    <label className="flex items-center gap-2 p-2.5 bg-white border border-gray-300 rounded-xl cursor-pointer text-xs font-bold text-indigo-700">
+                      <input type="checkbox" checked={Boolean(newService.is_24x7)} onChange={(e) => setNewService({ ...newService, is_24x7: e.target.checked })} className="w-4 h-4 accent-indigo-600" />
+                      <span>24/7 Available</span>
+                    </label>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-bold text-emerald-700">✅ Included</label>
                 <textarea placeholder="Kya shamil hai..." value={newService.whats_included} onChange={(e) => setNewService({ ...newService, whats_included: e.target.value })} className="w-full p-2 text-xs border border-gray-300 rounded-xl mt-1" rows={2} />

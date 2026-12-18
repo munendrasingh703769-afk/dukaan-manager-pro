@@ -120,6 +120,46 @@ export default function ProviderBookingsPage() {
     }
   };
 
+  
+  const handleShiftSlot = async (booking: Booking, mode: "prepone" | "reschedule") => {
+    const curDate = String(booking.booking_date).split("T")[0];
+    const newDate = prompt(
+      mode === "prepone"
+        ? "⚡ Prepone Date (YYYY-MM-DD):"
+        : "🕒 Reschedule Date (YYYY-MM-DD):",
+      curDate
+    );
+    if (!newDate) return;
+
+    const newTime = prompt(
+      mode === "prepone"
+        ? "⚡ Naya Jaldi Wala Time (e.g. 11:00 AM):"
+        : "🕒 Naya Aage Wala Time (e.g. 04:00 PM):",
+      booking.booking_time
+    );
+    if (!newTime || !newTime.trim()) return;
+
+    const { error } = await supabase
+      .from("service_bookings")
+      .update({ booking_date: newDate.trim(), booking_time: newTime.trim() })
+      .eq("id", booking.id);
+
+    if (!error) {
+      if (booking.customer_id) {
+        await supabase.from("notifications").insert([{
+          customer_id: booking.customer_id,
+          title: mode === "prepone" ? "⚡ Booking Preponed!" : "🕒 Booking Rescheduled!",
+          message: `Aapki booking ka naya samay ${newDate.trim()} ko ${newTime.trim()} set kiya gaya hai.`,
+          type: "booking_update"
+        }]);
+      }
+      setBookings(bookings.map((b) => b.id === booking.id ? { ...b, booking_date: newDate.trim(), booking_time: newTime.trim() } : b));
+      alert(mode === "prepone" ? "⚡ Booking jaldi (Prepone) kar di gayi!" : "🕒 Booking reschedule kar di gayi!");
+    } else {
+      alert("Error: " + error.message);
+    }
+  };
+
   const handleAssignWorker = async (bookingId: string, workerId: string) => {
     const { error } = await supabase.from('service_bookings').update({ assigned_worker_id: workerId || null }).eq('id', bookingId);
     if (!error) {
@@ -248,7 +288,25 @@ export default function ProviderBookingsPage() {
                         <option key={w.id} value={w.id}>{w.name} ({w.role})</option>
                       ))}
                     </select>
-                    {assignedWorker && (
+                    {(booking.status === "pending" || booking.status === "accepted" || booking.status === "in_progress") && (
+                  <div className="grid grid-cols-2 gap-2 mt-2">
+                    <button
+                      type="button"
+                      onClick={() => handleShiftSlot(booking, "prepone")}
+                      className="py-2 px-2 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-[11px] font-bold hover:bg-amber-100"
+                    >
+                      ⚡ Prepone (जल्दी)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleShiftSlot(booking, "reschedule")}
+                      className="py-2 px-2 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-[11px] font-bold hover:bg-indigo-100"
+                    >
+                      🕒 Reschedule
+                    </button>
+                  </div>
+                )}
+                {assignedWorker && (
                       <p className="text-xs text-green-600 font-bold mt-2">✓ Assigned to: {assignedWorker.name}</p>
                     )}
                   </div>
