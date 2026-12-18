@@ -20,10 +20,15 @@ export default function CustomerSupportPage() {
 
     const { data: ticketData } = await supabase
       .from('support_tickets')
-      .select('*, businesses(name, owner_name, phone)')
+      .select('*')
       .or(`customer_id.eq.${user.id},sender_id.eq.${user.id}`)
       .order('created_at', { ascending: false });
-    if (ticketData) setTickets(ticketData);
+    if (ticketData) {
+      const bIds = Array.from(new Set(ticketData.map((t: any) => t.business_id).filter(Boolean)));
+      const { data: bList } = bIds.length ? await supabase.from("businesses").select("id, name, owner_name, phone").in("id", bIds) : { data: [] };
+      const bMap = Object.fromEntries((bList || []).map((b: any) => [b.id, b]));
+      setTickets(ticketData.map((t: any) => ({ ...t, businesses: bMap[t.business_id] || null })));
+    }
 
     const [{ data: orders }, { data: bookings }] = await Promise.all([
       supabase.from('orders').select('id, business_id, businesses(id, name)').eq('customer_id', user.id),

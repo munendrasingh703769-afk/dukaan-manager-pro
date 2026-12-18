@@ -13,17 +13,31 @@ export default function AdminSupportSection() {
 
   const fetchAllTickets = async () => {
     setLoading(true);
-    const { data } = await supabase
+    const { data: rawTickets } = await supabase
       .from('support_tickets')
-      .select(`
-        *,
-        sender:profiles!support_tickets_sender_id_fkey(full_name, phone, email, role),
-        customer:profiles!support_tickets_customer_id_fkey(full_name, phone, email, role),
-        businesses(name, owner_name, phone, business_type)
-      `)
+      .select('*')
       .order('created_at', { ascending: false });
 
-    if (data) setTickets(data);
+    if (rawTickets && rawTickets.length > 0) {
+      const userIds = Array.from(new Set(rawTickets.flatMap((t: any) => [t.sender_id, t.customer_id]).filter(Boolean)));
+      const bizIds = Array.from(new Set(rawTickets.map((t: any) => t.business_id).filter(Boolean)));
+
+      const [{ data: profiles }, { data: businesses }] = await Promise.all([
+        userIds.length ? supabase.from('profiles').select('id, full_name, phone, email, role').in('id', userIds) : Promise.resolve({ data: [] }),
+        bizIds.length ? supabase.from('businesses').select('id, name, owner_name, phone, business_type').in('id', bizIds) : Promise.resolve({ data: [] })
+      ]);
+
+      const pMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p]));
+      const bMap = Object.fromEntries((businesses || []).map((b: any) => [b.id, b]));
+
+      setTickets(rawTickets.map((t: any) => ({
+        ...t,
+        sender: pMap[t.sender_id] || pMap[t.customer_id] || null,
+        businesses: bMap[t.business_id] || null
+      })));
+    } else {
+      setTickets([]);
+    }
     setLoading(false);
   };
 
@@ -34,18 +48,12 @@ export default function AdminSupportSection() {
     if (!text) return alert("Kripya reply likhein");
     setSendingId(ticketId);
 
-    const { error } = await supabase
-      .from('support_tickets')
-      .update({ reply: text, status: 'resolved' })
-      .eq('id', ticketId);
-
+    const { error } = await supabase.from('support_tickets').update({ reply: text, status: 'resolved' }).eq('id', ticketId);
     if (!error) {
       alert("Customer Care reply bhej diya gaya!");
       setReplyMap((prev) => ({ ...prev, [ticketId]: '' }));
       fetchAllTickets();
-    } else {
-      alert("Error: " + error.message);
-    }
+    } else alert("Error: " + error.message);
     setSendingId(null);
   };
 
@@ -86,7 +94,7 @@ export default function AdminSupportSection() {
       ) : (
         <div className="space-y-3">
           {filtered.map((t) => {
-            const complainant = t.sender || t.customer || {};
+            const complainant = t.sender || {};
             const targetBiz = t.businesses;
             return (
               <div key={t.id} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-xs">
@@ -121,9 +129,7 @@ export default function AdminSupportSection() {
 
                 {t.reply && (
                   <div className="bg-blue-50 border border-blue-200 p-2.5 rounded-lg text-blue-900">
-                    <p className="text-[10px] font-bold text-blue-700 uppercase mb-0.5">
-                      {targetBiz ? `${targetBiz.name} / Care Reply:` : 'Customer Care Reply:'}
-                    </p>
+                    <p className="text-[10px] font-bold text-blue-700 uppercase mb-0.5">{targetBiz ? `${targetBiz.name} / Care Reply:` : 'Customer Care Reply:'}</p>
                     <p>{t.reply}</p>
                   </div>
                 )}

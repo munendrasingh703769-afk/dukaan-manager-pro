@@ -30,11 +30,16 @@ export default function ProviderSupportPage() {
     if (ids.length > 0) {
       const { data: custTickets } = await supabase
         .from('support_tickets')
-        .select('*, profiles:sender_id(full_name, phone)')
+        .select('*')
         .in('business_id', ids)
         .eq('target_type', 'business')
         .order('created_at', { ascending: false });
-      if (custTickets) setTickets(custTickets);
+      if (custTickets) {
+        const uIds = Array.from(new Set(custTickets.map((t: any) => t.sender_id || t.customer_id).filter(Boolean)));
+        const { data: pList } = uIds.length ? await supabase.from("profiles").select("id, full_name, phone").in("id", uIds) : { data: [] };
+        const pMap = Object.fromEntries((pList || []).map((p: any) => [p.id, p]));
+        setTickets(custTickets.map((t: any) => ({ ...t, profiles: pMap[t.sender_id || t.customer_id] || null })));
+      }
     }
 
     const { data: ownCare } = await supabase
