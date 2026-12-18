@@ -118,7 +118,7 @@ export function generateAutoCategoryImageUrl(name: string): string {
   const initials = cleanName.slice(0, 2).toUpperCase();
   const inner = matched?.svgInner || `<circle cx="100" cy="100" r="52" fill="#fff" stroke="${accent}" stroke-width="6"/><text x="100" y="118" text-anchor="middle" font-size="46" font-weight="900" fill="${accent}" font-family="sans-serif">${initials}</text>`;
 
-  const svg = `<svg xmlns="http://w3.org" viewBox="0 0 200 200" width="200" height="200"><defs><radialGradient id="g" cx="30%" cy="25%" r="80%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="${bg}"/></radialGradient></defs><rect width="200" height="200" fill="url(#g)"/>${inner}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><defs><radialGradient id="g" cx="30%" cy="25%" r="80%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="${bg}"/></radialGradient></defs><rect width="200" height="200" fill="url(#g)"/>${inner}</svg>`;
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
