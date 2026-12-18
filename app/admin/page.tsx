@@ -1,4 +1,5 @@
 'use client';
+import { generateAutoCategoryImageUrl } from '@/lib/autoCategoryVisual';
 import AdminSupportSection from '@/components/AdminSupportSection';
 
 import { useState, useEffect } from 'react';

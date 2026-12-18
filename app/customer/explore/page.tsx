@@ -352,11 +352,7 @@ function ServicesHubContent() {
             return (
               <div key={srv.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className="relative h-40 w-full bg-slate-100 overflow-hidden flex items-center justify-center">
-                  {(srv.image_url || srv.service_categories?.image_url) ? (
-                    <img src={srv.image_url || srv.service_categories?.image_url} alt={srv.name} className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-xs font-bold text-slate-400">No Photo</span>
-                  )}
+                  <img src={getSmartCategoryVisual(srv.name || srv.service_categories?.name || "Service", srv.image_url || srv.service_categories?.image_url).imageUrl} alt={srv.name} loading="lazy" className="w-full h-full object-cover" />
                   <span className="absolute top-3 left-3 text-[10px] font-extrabold bg-white/95 text-blue-700 px-2.5 py-1 rounded-lg shadow-sm">
                     {srv.service_categories?.name || "Service"} {srv.is_24x7 ? "• 24/7" : ""}
                   </span>

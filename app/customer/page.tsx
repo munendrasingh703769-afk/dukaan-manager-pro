@@ -1,4 +1,5 @@
-'use client';
+'use client'
+import { getSmartCategoryVisual } from '@/lib/autoCategoryVisual';
 import PlanStatusBanner from '@/components/PlanStatusBanner';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -243,20 +244,49 @@ export default function CustomerSuperAppHome() {
           <span className="text-xs font-black bg-white text-emerald-800 px-2.5 py-1 rounded-xl shrink-0 ml-2">+ Post ›</span>
         </Link>
         {activeTab === 'services' && (
-          <div className="bg-white rounded-2xl p-3.5 border shadow-sm">
-            <div className="flex justify-between items-center mb-3">
-              <h2 className="text-sm font-black text-slate-800">All Home & Professional Services</h2>
-              <Link href="/customer/explore" className="text-xs font-bold text-blue-600">Explore All ›</Link>
-            </div>
-            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-              {serviceCats.map((cat) => (
-                <Link key={cat.id} href={`/customer/explore?category=${cat.id}`} className="flex flex-col items-center gap-1.5">
-                  <div className="w-16 h-16 rounded-2xl bg-slate-100 border overflow-hidden flex items-center justify-center">
-                    {cat.image_url ? <img src={cat.image_url} alt={cat.name} className="w-full h-full object-cover" /> : <span className="text-base font-black text-blue-700">{cat.name?.charAt(0)}</span>}
-                  </div>
-                  <span className="text-[11px] font-bold text-slate-800 text-center line-clamp-2">{cat.name}</span>
+          <div className="space-y-3">
+            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-900 p-4 text-white shadow-xl border border-indigo-500/30">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/30 text-amber-300 text-[10px] font-extrabold tracking-wide uppercase">
+                    ⚡ Instant Home Experts
+                  </span>
+                  <h2 className="text-base font-black tracking-tight mt-1.5">Home & Professional Services</h2>
+                  <p className="text-[11px] text-indigo-200 mt-0.5">Verified technicians • Transparent rates • Doorstep service</p>
+                </div>
+                <Link href="/customer/explore" className="shrink-0 bg-white text-slate-900 px-3.5 py-2 rounded-2xl text-xs font-black shadow-md hover:scale-105 transition">
+                  Explore All →
                 </Link>
-              ))}
+              </div>
+            </div>
+
+            <div className="bg-white/95 backdrop-blur rounded-3xl p-3.5 border border-slate-100 shadow-lg">
+              <div className="grid grid-cols-3 gap-3">
+                {serviceCats.map((cat) => {
+                  const vis = getSmartCategoryVisual(cat.name, cat.image_url);
+                  return (
+                    <Link
+                      key={cat.id}
+                      href={`/customer/explore?category=${cat.id}`}
+                      className="group flex flex-col items-center rounded-2xl p-2 bg-gradient-to-b from-slate-50 to-white border border-slate-100 hover:border-indigo-300 hover:shadow-md active:scale-95 transition-all"
+                    >
+                      <div className={`relative w-full aspect-square rounded-2xl bg-gradient-to-br ${vis.gradient} p-0.5 shadow-sm overflow-hidden`}>
+                        <div className="w-full h-full rounded-[14px] overflow-hidden bg-white">
+                          <img
+                            src={vis.imageUrl}
+                            alt={cat.name}
+                            loading="lazy"
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                          />
+                        </div>
+                      </div>
+                      <span className="text-[11px] font-extrabold text-slate-800 text-center line-clamp-2 mt-2 leading-tight">
+                        {cat.name}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}
