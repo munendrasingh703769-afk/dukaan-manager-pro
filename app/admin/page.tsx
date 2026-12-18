@@ -1170,7 +1170,7 @@ export default function AdminDashboardPage() {
               <div className="flex gap-1.5 overflow-x-auto">
                 {[
                   { id: 'all', label: 'All (3 Roles)' },
-                  { id: 'service_provider', label: 'Service Provider' },
+                  { id: 'retail_provider', label: 'Service Provider' },
                   { id: 'owner', label: 'Business Owner' },
                   { id: 'manufacturer', label: 'Manufacturing Co.' },
                 ].map((r) => (
@@ -1186,7 +1186,7 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-2">
-              <h3 className="text-xs font-black text-slate-900">Products / Samaan ({allBizProducts.length})</h3>
+              <h3 className="text-xs font-black text-slate-900">Products / Samaan ({allBizProducts.filter((p) => (itemRoleFilter === 'all' || (p.businesses?.business_type || 'owner') === itemRoleFilter) && (!itemSearch || (p.name || '').toLowerCase().includes(itemSearch.toLowerCase()) || (p.businesses?.name || '').toLowerCase().includes(itemSearch.toLowerCase()))).length})</h3>
               {allBizProducts
                 .filter((p) => (itemRoleFilter === 'all' || (p.businesses?.business_type || 'owner') === itemRoleFilter))
                 .filter((p) => !itemSearch || (p.name || '').toLowerCase().includes(itemSearch.toLowerCase()) || (p.businesses?.name || '').toLowerCase().includes(itemSearch.toLowerCase()))
@@ -1217,9 +1217,9 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="bg-white p-4 rounded-2xl border shadow-sm space-y-2">
-              <h3 className="text-xs font-black text-slate-900">Services ({allBizServices.length})</h3>
+              <h3 className="text-xs font-black text-slate-900">Services ({allBizServices.filter((s) => (itemRoleFilter === 'all' || (s.businesses?.business_type || 'retail_provider') === itemRoleFilter) && (!itemSearch || (s.name || '').toLowerCase().includes(itemSearch.toLowerCase()) || (s.businesses?.name || '').toLowerCase().includes(itemSearch.toLowerCase()))).length})</h3>
               {allBizServices
-                .filter((s) => (itemRoleFilter === 'all' || (s.businesses?.business_type || 'service_provider') === itemRoleFilter))
+                .filter((s) => (itemRoleFilter === 'all' || (s.businesses?.business_type || 'retail_provider') === itemRoleFilter))
                 .filter((s) => !itemSearch || (s.name || '').toLowerCase().includes(itemSearch.toLowerCase()) || (s.businesses?.name || '').toLowerCase().includes(itemSearch.toLowerCase()))
                 .map((s) => (
                   <div key={s.id} className="p-2.5 bg-slate-50 rounded-xl border flex flex-wrap justify-between items-center gap-2 text-xs">
