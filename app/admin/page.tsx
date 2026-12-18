@@ -1,3 +1,4 @@
+import AdminSupportSection from '@/components/AdminSupportSection';
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -1412,6 +1413,7 @@ export default function AdminDashboardPage() {
           </div>
         )}
       </div>
+          <AdminSupportSection />
     </div>
   );
 }

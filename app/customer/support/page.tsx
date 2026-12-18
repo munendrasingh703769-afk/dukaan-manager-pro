@@ -7,47 +7,82 @@ import { createClient } from '@/lib/supabase/client'
 export default function CustomerSupportPage() {
   const supabase = createClient();
   const [tickets, setTickets] = useState<any[]>([]);
+  const [purchasedTargets, setPurchasedTargets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  
-  const [newTicket, setNewTicket] = useState({ subject: '', description: '' });
+  const [newTicket, setNewTicket] = useState({ targetValue: 'customer_care', subject: '', description: '' });
 
-  const fetchTickets = async () => {
+  const fetchData = async () => {
     setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    const { data } = await supabase
+    const { data: ticketData } = await supabase
       .from('support_tickets')
-      .select('*')
-      .eq('customer_id', user.id)
+      .select('*, businesses(name, owner_name, phone)')
+      .or(`customer_id.eq.${user.id},sender_id.eq.${user.id}`)
       .order('created_at', { ascending: false });
+    if (ticketData) setTickets(ticketData);
 
-    if (data) setTickets(data);
+    const [{ data: orders }, { data: bookings }] = await Promise.all([
+      supabase.from('orders').select('id, business_id, businesses(id, name)').eq('customer_id', user.id),
+      supabase.from('service_bookings').select('id, business_id, provider_business_id').eq('customer_id', user.id)
+    ]);
+
+    const targetsMap = new Map<string, any>();
+    (orders || []).forEach((o: any) => {
+      if (o.business_id && o.businesses?.name) {
+        targetsMap.set(`biz_${o.business_id}`, {
+          value: `biz|${o.business_id}|Order #${String(o.id).slice(0, 6)}`,
+          label: `${o.businesses.name} (Shop Order)`
+        });
+      }
+    });
+
+    const bookingBizIds = Array.from(new Set(
+      (bookings || []).map((b: any) => b.provider_business_id || b.business_id).filter(Boolean)
+    ));
+    if (bookingBizIds.length > 0) {
+      const { data: bizList } = await supabase.from('businesses').select('id, name').in('id', bookingBizIds);
+      (bizList || []).forEach((b: any) => {
+        if (!targetsMap.has(`biz_${b.id}`)) {
+          targetsMap.set(`biz_${b.id}`, {
+            value: `biz|${b.id}|Service Booking`,
+            label: `${b.name} (Service Provider)`
+          });
+        }
+      });
+    }
+    setPurchasedTargets(Array.from(targetsMap.values()));
     setLoading(false);
   };
 
-  useEffect(() => { fetchTickets(); }, [supabase]);
+  useEffect(() => { fetchData(); }, [supabase]);
 
   const handleSubmitTicket = async () => {
-    if (!newTicket.subject || !newTicket.description) return alert("Please fill all fields");
+    if (!newTicket.subject.trim() || !newTicket.description.trim()) return alert("Subject aur problem likhein");
     setSubmitting(true);
-
     const { data: { user } } = await supabase.auth.getUser();
-    
+    const isCare = newTicket.targetValue === 'customer_care';
+    const parts = !isCare ? newTicket.targetValue.split('|') : [];
+
     const { error } = await supabase.from('support_tickets').insert([{
       customer_id: user?.id || null,
-      subject: newTicket.subject,
-      description: newTicket.description,
+      sender_id: user?.id || null,
+      business_id: parts[1] || null,
+      target_type: isCare ? 'customer_care' : 'business',
+      order_or_booking_ref: parts[2] || null,
+      subject: newTicket.subject.trim(),
+      description: newTicket.description.trim(),
       status: 'open'
     }]);
 
     if (!error) {
-      alert("Support Ticket Raised Successfully! Our team will reply soon.");
+      alert(isCare ? "VyapaarSetu Customer Care ko request bhej di gayi!" : "Seller / Provider ko shikayat bhej di gayi!");
       setIsModalOpen(false);
-      setNewTicket({ subject: '', description: '' });
-      fetchTickets();
+      setNewTicket({ targetValue: 'customer_care', subject: '', description: '' });
+      fetchData();
     } else {
       alert("Error: " + error.message);
     }
@@ -60,74 +95,57 @@ export default function CustomerSupportPage() {
         <h1 className="text-xl font-bold text-gray-800">Help & Support</h1>
         <Link href="/customer/profile" className="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg">← Profile</Link>
       </div>
-
       <div className="p-4 max-w-2xl mx-auto space-y-4 mt-2">
-        
-        <button 
-          onClick={() => setIsModalOpen(true)}
-          className="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold text-lg shadow-md hover:bg-indigo-700 transition flex items-center justify-center gap-2"
-        >
-          <span>➕</span> Raise a New Ticket
-        </button>
-
+        <button onClick={() => setIsModalOpen(true)} className="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold text-lg shadow-md">+ Raise a New Ticket</button>
         <h2 className="text-lg font-bold text-gray-800 mt-6 mb-2">Your Previous Tickets</h2>
-
-        {loading ? (
-          <p className="text-center font-bold text-indigo-600 py-10">Loading Tickets...</p>
-        ) : tickets.length === 0 ? (
+        {loading ? <p className="text-center font-bold text-indigo-600 py-10">Loading...</p> : tickets.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-gray-300">
-            <div className="text-5xl mb-4">🎧</div>
             <p className="text-gray-800 font-bold text-lg">Koi ticket nahi hai.</p>
-            <p className="text-gray-500 text-sm mt-1">Agar aapko koi problem hai, toh upar button se ticket raise karein.</p>
           </div>
-        ) : (
-          tickets.map(ticket => (
-            <div key={ticket.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-3">
-              <div className="flex justify-between items-start">
-                <div>
-                  <h3 className="font-bold text-gray-800">{ticket.subject}</h3>
-                  <p className="text-xs text-gray-500 mt-1">{new Date(ticket.created_at).toLocaleString()}</p>
-                </div>
-                <span className={`px-3 py-1 text-[10px] font-bold rounded-full uppercase ${
-                  ticket.status === 'open' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'
-                }`}>
-                  {ticket.status}
+        ) : tickets.map((t) => (
+          <div key={t.id} className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-2">
+            <div className="flex justify-between items-start gap-2">
+              <div>
+                <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 mb-1">
+                  {t.business_id && t.businesses?.name ? `To: ${t.businesses.name}` : 'To: VyapaarSetu Customer Care'}
                 </span>
+                <h3 className="font-bold text-gray-800">{t.subject}</h3>
+                <p className="text-xs text-gray-500">{new Date(t.created_at).toLocaleString()}</p>
               </div>
-              <p className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg">{ticket.description}</p>
-              
-              {ticket.reply && (
-                <div className="bg-blue-50 border border-blue-100 p-3 rounded-xl mt-3">
-                  <p className="text-[10px] text-blue-600 font-bold uppercase mb-1">Support Reply:</p>
-                  <p className="text-sm text-blue-900">{ticket.reply}</p>
-                </div>
-              )}
+              <span className={`px-3 py-1 text-[10px] font-bold rounded-full uppercase ${t.status === 'open' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}`}>{t.status}</span>
             </div>
-          ))
-        )}
+            <p className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg">{t.description}</p>
+            {t.reply && (
+              <div className="bg-blue-50 border border-blue-100 p-3 rounded-xl">
+                <p className="text-[10px] text-blue-600 font-bold uppercase mb-1">{t.businesses?.name ? `${t.businesses.name} Reply:` : 'Customer Care Reply:'}</p>
+                <p className="text-sm text-blue-900">{t.reply}</p>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
-
-      {/* MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">
             <h2 className="text-xl font-bold text-gray-800">Raise Support Ticket</h2>
-            
+            <div>
+              <label className="text-sm font-bold text-gray-700">Kisko shikayat bhejni hai? *</label>
+              <select value={newTicket.targetValue} onChange={(e) => setNewTicket({ ...newTicket, targetValue: e.target.value })} className="w-full p-3 border rounded-xl mt-1 bg-white text-sm font-medium">
+                <option value="customer_care">VyapaarSetu Customer Care</option>
+                {purchasedTargets.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
+            </div>
             <div>
               <label className="text-sm font-bold text-gray-700">Subject *</label>
-              <input type="text" placeholder="e.g. Order not delivered" value={newTicket.subject} onChange={e => setNewTicket({...newTicket, subject: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input type="text" placeholder="e.g. Product / Order issue" value={newTicket.subject} onChange={(e) => setNewTicket({ ...newTicket, subject: e.target.value })} className="w-full p-3 border rounded-xl mt-1" />
             </div>
-            
             <div>
-              <label className="text-sm font-bold text-gray-700">Describe your problem *</label>
-              <textarea placeholder="Please explain in detail..." value={newTicket.description} onChange={e => setNewTicket({...newTicket, description: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-indigo-500" rows={4}></textarea>
+              <label className="text-sm font-bold text-gray-700">Problem Detail *</label>
+              <textarea placeholder="Explain in detail..." value={newTicket.description} onChange={(e) => setNewTicket({ ...newTicket, description: e.target.value })} className="w-full p-3 border rounded-xl mt-1" rows={3} />
             </div>
-
-            <div className="flex gap-3 pt-2">
-              <button onClick={() => setIsModalOpen(false)} className="flex-1 bg-gray-100 py-3 rounded-xl font-bold text-gray-700">Cancel</button>
-              <button onClick={handleSubmitTicket} disabled={submitting} className="flex-1 bg-indigo-600 py-3 rounded-xl font-bold text-white disabled:opacity-50">
-                {submitting ? 'Sending...' : 'Submit Ticket'}
-              </button>
+            <div className="flex gap-3">
+              <button onClick={() => setIsModalOpen(false)} className="flex-1 bg-gray-100 py-3 rounded-xl font-bold">Cancel</button>
+              <button onClick={handleSubmitTicket} disabled={submitting} className="flex-1 bg-indigo-600 py-3 rounded-xl font-bold text-white">{submitting ? 'Sending...' : 'Submit'}</button>
             </div>
           </div>
         </div>
