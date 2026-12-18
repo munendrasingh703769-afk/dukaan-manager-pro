@@ -294,13 +294,11 @@ function ServicesHubContent() {
 
             return (
               <div key={srv.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="relative h-44 bg-slate-100 flex items-center justify-center">
-                  {srv.image_url ? (
-                    <img src={srv.image_url} alt={srv.name} className="w-full h-full object-cover" />
+                <div className="relative h-40 w-full bg-slate-100 overflow-hidden flex items-center justify-center">
+                  {(srv.image_url || srv.service_categories?.image_url) ? (
+                    <img src={srv.image_url || srv.service_categories?.image_url} alt={srv.name} className="w-full h-full object-cover" />
                   ) : (
-                    <div className="text-center">
-                      {srv.service_categories?.image_url ? <img src={srv.service_categories.image_url} alt={srv.name} className="w-full h-full object-cover" /> : <span className="text-xs font-bold text-slate-400">No Photo</span>}
-                    </div>
+                    <span className="text-xs font-bold text-slate-400">No Photo</span>
                   )}
                   <span className="absolute top-3 left-3 text-[10px] font-extrabold bg-white/95 text-blue-700 px-2.5 py-1 rounded-lg shadow-sm">
                     {srv.service_categories?.name || "Service"}
@@ -318,7 +316,7 @@ function ServicesHubContent() {
                       <h2 className="text-base font-black text-slate-900">{srv.name}</h2>
                       {b && <p className="text-xs font-bold text-indigo-700 mt-0.5">🏢 {b.shop_name || b.name || b.owner_profile?.full_name}</p>}
                     </div>
-                    <div className="text-right shrink-0">
+                    <div className="text-right shrink-0 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl">
                       <span className="text-lg font-black text-emerald-700 block">
                         {srv.pricing_type === "Inspection Required" && Number(srv.price) === 0 ? "On Inspection" : `₹${srv.price}`}
                       </span>
