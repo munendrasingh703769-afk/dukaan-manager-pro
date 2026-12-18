@@ -1,4 +1,5 @@
 "use client";
+import { getSmartCategoryVisual } from '@/lib/autoCategoryVisual';
 import { useState, useEffect, Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useSearchParams } from "next/navigation";
