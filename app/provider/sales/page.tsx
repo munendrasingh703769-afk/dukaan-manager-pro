@@ -496,7 +496,8 @@ export default function ProviderProfessionalBillingPage() {
               <div className="text-xs space-y-0.5">
                 <p className="text-slate-300">Subtotal: ₹{totals.subTotal.toFixed(2)} {totals.totalDiscount > 0 ? `| Disc: -₹${totals.totalDiscount.toFixed(2)}` : ''}</p>
                 {isGstActive && <p className="text-indigo-300">{isInterState ? `IGST: ₹${totals.igst.toFixed(2)}` : `CGST: ₹${totals.cgst.toFixed(2)} + SGST: ₹${totals.sgst.toFixed(2)}`}</p>}
-                <p className="text-slate-300">Exact: ₹{totals.exactGrand.toFixed(2)} | Round Off: {totals.roundOff >= 0 ? `+₹${totals.roundOff.toFixed(2)}` : `-₹${Math.abs(totals.roundOff).toFixed(2)}`}</p>
+                {isGstActive && <p className="text-amber-300 font-bold">Total GST: ₹{totals.totalGst.toFixed(2)} | Total (Taxable + GST): ₹{totals.exactGrand.toFixed(2)}</p>}
+                <p className="text-slate-300">Round Off: {totals.roundOff >= 0 ? `+₹${totals.roundOff.toFixed(2)}` : `-₹${Math.abs(totals.roundOff).toFixed(2)}`}</p>
                 <p className="font-bold text-emerald-300">Paid: ₹{totals.paid.toFixed(2)} • Due: ₹{totals.due.toFixed(2)}</p>
               </div>
               <div className="text-right">
@@ -670,6 +671,18 @@ export default function ProviderProfessionalBillingPage() {
                   {isGst && Number(previewInv.cgst_amount || 0) > 0 && <div className="flex justify-between"><span>CGST:</span><span>₹{Number(previewInv.cgst_amount).toFixed(2)}</span></div>}
                   {isGst && Number(previewInv.sgst_amount || 0) > 0 && <div className="flex justify-between"><span>SGST:</span><span>₹{Number(previewInv.sgst_amount).toFixed(2)}</span></div>}
                   {isGst && Number(previewInv.igst_amount || 0) > 0 && <div className="flex justify-between"><span>IGST:</span><span>₹{Number(previewInv.igst_amount).toFixed(2)}</span></div>}
+                  {isGst && (
+                    <>
+                      <div className="flex justify-between font-bold text-slate-700 border-t border-dashed pt-1">
+                        <span>Total GST:</span>
+                        <span>₹{Number(previewInv.total_gst || 0).toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between font-bold text-slate-800">
+                        <span>Total Amount (incl. GST):</span>
+                        <span>₹{(Number(previewInv.taxable_amount || 0) + Number(previewInv.total_gst || 0)).toFixed(2)}</span>
+                      </div>
+                    </>
+                  )}
                   <div className="flex justify-between text-slate-500"><span>Round Off:</span><span>{roundOff >= 0 ? `+₹${roundOff.toFixed(2)}` : `-₹${Math.abs(roundOff).toFixed(2)}`}</span></div>
                   <div className="flex justify-between text-sm font-black border-t-2 border-slate-800 pt-1.5"><span>Grand Total:</span><span>₹{Number(previewInv.total_amount || 0).toFixed(2)}</span></div>
                   <div className="flex justify-between text-emerald-700 font-bold"><span>Paid:</span><span>₹{Number(previewInv.paid_amount || 0).toFixed(2)}</span></div>
