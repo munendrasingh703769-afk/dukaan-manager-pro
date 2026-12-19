@@ -430,9 +430,24 @@ export default function ProviderProfessionalBillingPage() {
               <input type="number" placeholder={invoiceType === 'service' ? 'Qty / Hrs' : 'Qty'} value={customItem.qty} onChange={(e) => setCustomItem({ ...customItem, qty: e.target.value })} className="p-2 border rounded-lg text-xs bg-white" />
               <input type="number" placeholder="Discount ₹" value={customItem.discount} onChange={(e) => setCustomItem({ ...customItem, discount: e.target.value })} className="p-2 border rounded-lg text-xs bg-white" />
               {isGstActive && (
-                <select value={customItem.gst} onChange={(e) => setCustomItem({ ...customItem, gst: e.target.value })} className="p-2 border rounded-lg text-xs font-bold bg-white">
-                  {[0, 5, 12, 18, 28].map((r) => <option key={r} value={r}>GST {r}%</option>)}
-                </select>
+                <div className="relative">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    list="gst-rates-list"
+                    placeholder="GST %"
+                    value={customItem.gst}
+                    onChange={(e) => setCustomItem({ ...customItem, gst: e.target.value })}
+                    className="w-full p-2 border rounded-lg text-xs font-bold bg-white"
+                  />
+                  <datalist id="gst-rates-list">
+                    {[0, 0.25, 1, 1.5, 2, 2.5, 3, 5, 12, 18, 28].map((r) => (
+                      <option key={r} value={r}>{r}% GST</option>
+                    ))}
+                  </datalist>
+                </div>
               )}
               <button type="button" onClick={handleAddCustomItem} className="col-span-2 sm:col-span-2 bg-indigo-600 text-white rounded-lg text-xs font-black py-2">+ Add Line</button>
             </div>
