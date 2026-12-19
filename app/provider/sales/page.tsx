@@ -567,6 +567,14 @@ export default function ProviderProfessionalBillingPage() {
         const isGst = previewInv.invoice_type === 'gst' || Number(previewInv.total_gst || 0) > 0;
         const isSrv = previewInv.invoice_type === 'service';
         const items = previewInv.sale_items || [];
+        const amountToWords = (num: number) => {
+  const n = Math.round(Number(num) || 0);
+  if (n === 0) return "Zero";
+  const a = ["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  const b = ["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  const w = (x: number): string => x < 20 ? a[x] : x < 100 ? b[Math.floor(x/10)] + (x%10 ? " " + a[x%10] : "") : x < 1000 ? a[Math.floor(x/100)] + " Hundred" + (x%100 ? " " + w(x%100) : "") : x < 100000 ? w(Math.floor(x/1000)) + " Thousand" + (x%1000 ? " " + w(x%1000) : "") : w(Math.floor(x/100000)) + " Lakh" + (x%100000 ? " " + w(x%100000) : "");
+  return "INR " + w(n) + " Rupees Only";
+};
         const roundOff = Number(previewInv.rounding_amount || 0);
         const dueAmt = Number(previewInv.due_amount || 0);
         const waPhone = String(previewInv.customer_phone || '').replace(/\D/g, '').slice(-10);
@@ -591,7 +599,7 @@ export default function ProviderProfessionalBillingPage() {
                   {biz?.logo_url && <img src={biz.logo_url} alt="Logo" className="w-14 h-14 rounded-xl object-cover border" />}
                   <div>
                     <h2 className="text-lg font-black uppercase">{biz?.name || 'Business Name'}</h2>
-                    <p className="text-[11px] text-slate-600">{[biz?.billing_address || biz?.address, biz?.city, biz?.state, biz?.pincode].filter(Boolean).join(', ')}</p>
+                    <p className="text-[11px] text-slate-600">{(() => { const base = biz?.billing_address || biz?.address || ""; const rest = [biz?.city, biz?.state].filter((x) => x && !base.toLowerCase().includes(x.toLowerCase())); return [base, ...rest, biz?.pincode].filter(Boolean).join(", "); })()}</p>
                     <p className="text-[11px] font-bold">📞 {biz?.phone || '-'} {biz?.email ? `| ✉️ ${biz.email}` : ''}</p>
                     {isGst && biz?.gst_number && <p className="text-[11px] font-extrabold">GSTIN: {biz.gst_number} {biz?.pan_number ? `| PAN: ${biz.pan_number}` : ''}</p>}
                   </div>
@@ -599,7 +607,7 @@ export default function ProviderProfessionalBillingPage() {
                 <div className="text-right shrink-0">
                   <span className="px-2.5 py-1 bg-slate-900 text-white text-[10px] font-black rounded uppercase">{isGst ? 'TAX INVOICE' : isSrv ? 'SERVICE INVOICE' : 'BILL OF SUPPLY'}</span>
                   <p className="text-xs font-black mt-1.5">#{previewInv.invoice_no}</p>
-                  <p className="text-[11px] text-slate-600">Date: {previewInv.sale_date}</p>
+                  <p className="text-[11px] text-slate-600">Date: {new Date(previewInv.sale_date).toLocaleDateString("en-IN")}</p>
                 </div>
               </div>
 
@@ -642,7 +650,7 @@ export default function ProviderProfessionalBillingPage() {
                           <td className="py-2 px-2 text-right">{it.qty} {it.unit || ''}</td>
                           <td className="py-2 px-2 text-right">₹{Number(it.price || 0).toFixed(2)}</td>
                           {isGst && <td className="py-2 px-2 text-right">₹{Number(it.taxable_amount || 0).toFixed(2)}</td>}
-                          {isGst && <td className="py-2 px-2 text-right">₹{gstSum.toFixed(2)}</td>}
+                          {isGst && <td className="py-2 px-2 text-right">₹{gstSum.toFixed(2)} <span className="text-[9px] text-slate-500">({it.gst_percent || 0}%)</span></td>}
                           <td className="py-2 px-2 text-right font-bold">₹{Number(it.line_total || 0).toFixed(2)}</td>
                         </tr>
                       );
@@ -651,8 +659,12 @@ export default function ProviderProfessionalBillingPage() {
                 </table>
               </div>
 
-              <div className="flex justify-end">
-                <div className="w-full sm:w-64 space-y-1 text-xs border-t pt-2">
+              <div className="flex flex-wrap justify-between items-start gap-3 border-t pt-2">
+                <div className="text-[11px] max-w-[220px]">
+                  <p className="font-bold text-slate-500 uppercase text-[9px]">Total Amount (in words):</p>
+                  <p className="font-extrabold text-slate-800 italic mt-0.5">{amountToWords(previewInv.total_amount)}</p>
+                </div>
+                <div className="w-full sm:w-64 space-y-1 text-xs">
                   <div className="flex justify-between"><span>Subtotal:</span><span>₹{Number(previewInv.subtotal || 0).toFixed(2)}</span></div>
                   {Number(previewInv.discount || 0) > 0 && <div className="flex justify-between text-emerald-700"><span>Discount:</span><span>-₹{Number(previewInv.discount).toFixed(2)}</span></div>}
                   {isGst && Number(previewInv.cgst_amount || 0) > 0 && <div className="flex justify-between"><span>CGST:</span><span>₹{Number(previewInv.cgst_amount).toFixed(2)}</span></div>}
