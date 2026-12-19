@@ -9,11 +9,11 @@ export default function ProviderProfilePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [errMsg, setErrMsg] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
-  // Profile State
   const [profile, setProfile] = useState({
     name: '',
     owner_name: '',
@@ -22,25 +22,20 @@ export default function ProviderProfilePage() {
     city: '',
     state: '',
     pincode: '',
-    logo_url: ''
+    logo_url: '',
   });
 
-  // --- FETCH PROFILE ---
   useEffect(() => {
     const fetchProfile = async () => {
       try {
         const activeId = getCurrentBusinessId();
-        
         if (!activeId) {
-          setErrorMsg("Aapka account login nahi hai. Kripya logout karke dobara login karein.");
+          setErrMsg("Aapka account login nahi hai. Kripya logout karke dobara login karein.");
           setLoading(false);
           return;
         }
-
         const { data, error } = await supabase.from('businesses').select('*').eq('id', activeId).single();
-        
         if (error) throw new Error("Database error: " + error.message);
-
         if (data) {
           setProfile({
             name: data.name || '',
@@ -50,49 +45,34 @@ export default function ProviderProfilePage() {
             city: data.city || '',
             state: data.state || '',
             pincode: data.pincode || '',
-            logo_url: data.logo_url || ''
+            logo_url: data.logo_url || '',
           });
         }
       } catch (err: any) {
-        setErrorMsg(err.message || "Failed to load profile.");
+        setErrMsg(err.message || "Failed to load profile.");
       } finally {
-        setLoading(false); // Chahe error aaye ya na aaye, loader 100% band hoga
+        setLoading(false);
       }
     };
-
     fetchProfile();
   }, [supabase]);
 
-  // --- UPLOAD IMAGE ---
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     const activeId = getCurrentBusinessId();
     if (!activeId) return alert("User not logged in");
-
     if (file.size > 5 * 1024 * 1024) return alert("File size 5MB se kam honi chahiye.");
 
     try {
       setUploading(true);
-      
       const fileExt = file.name.split('.').pop();
       const fileName = `${activeId}-${Date.now()}.${fileExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('business-assets')
-        .upload(fileName, file);
-
+      const { error: uploadError } = await supabase.storage.from('business-assets').upload(fileName, file);
       if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('business-assets')
-        .getPublicUrl(fileName);
-
+      const { data: { publicUrl } } = supabase.storage.from('business-assets').getPublicUrl(fileName);
       setProfile({ ...profile, logo_url: publicUrl });
-
       await supabase.from('businesses').update({ logo_url: publicUrl }).eq('id', activeId);
-      
     } catch (error: any) {
       alert("Error uploading image: " + error.message);
     } finally {
@@ -100,25 +80,23 @@ export default function ProviderProfilePage() {
     }
   };
 
-  // --- SAVE PROFILE ---
   const handleSave = async () => {
-    if (!profile.name) return alert("Business Name required");
+    if (!profile.name.trim()) return alert("Business Name required");
     const activeId = getCurrentBusinessId();
-    if (!activeId) { setLoading(false); return; }
-
+    if (!activeId) return;
     setSaving(true);
-
     const { error } = await supabase.from('businesses').update({
-      name: profile.name,
-      owner_name: profile.owner_name,
-      phone: profile.phone,
-      address: profile.address,
-      city: profile.city,
-      state: profile.state,
-      pincode: profile.pincode
+      name: profile.name.trim(),
+      owner_name: profile.owner_name.trim(),
+      phone: profile.phone.trim(),
+      address: profile.address.trim(),
+      city: profile.city.trim(),
+      state: profile.state.trim(),
+      pincode: profile.pincode.trim(),
     }).eq('id', activeId);
 
     if (!error) {
+      setIsEditing(false);
       alert("Profile Updated Successfully!");
     } else {
       alert("Error updating profile: " + error.message);
@@ -126,101 +104,149 @@ export default function ProviderProfilePage() {
     setSaving(false);
   };
 
-  // --- LOADING SCREEN ---
   if (loading) {
     return (
       <div className="flex flex-col h-[60vh] items-center justify-center">
-        <div className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-4"></div>
-        <p className="text-lg font-bold text-blue-600">Loading Profile...</p>
+        <div className="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-3"></div>
+        <p className="text-sm font-bold text-indigo-700">Loading Partner Profile...</p>
       </div>
     );
   }
 
-  // --- ERROR SCREEN ---
-  if (errorMsg) {
+  if (errMsg) {
     return (
-      <div className="flex flex-col h-[60vh] items-center justify-center bg-red-50 p-6 rounded-2xl border border-red-200 text-center">
-        <span className="text-5xl mb-4">⚠️</span>
-        <h2 className="text-xl font-bold text-red-800 mb-2">Oops! Kuch galat ho gaya.</h2>
-        <p className="text-red-600 font-medium max-w-md">{errorMsg}</p>
-        <button onClick={() => window.location.reload()} className="mt-6 bg-red-600 text-white px-6 py-2 rounded-xl font-bold">Try Again</button>
+      <div className="flex flex-col h-[60vh] items-center justify-center bg-red-50 p-6 rounded-3xl border border-red-200 text-center">
+        <h2 className="text-lg font-black text-red-800">Oops! Kuch galat ho gaya</h2>
+        <p className="text-xs text-red-600 mt-1">{errMsg}</p>
+        <button onClick={() => window.location.reload()} className="mt-4 bg-red-600 text-white px-5 py-2 rounded-xl text-xs font-bold">Try Again</button>
       </div>
     );
   }
 
-  // --- MAIN PROFILE UI ---
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      
-      <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-        <h1 className="text-xl font-bold text-gray-800">My Profile & Settings</h1>
-        <p className="text-sm text-gray-500">Update your business details and photo</p>
-      </div>
-
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        
-        {/* COVER & PROFILE PHOTO */}
-        <div className="h-32 bg-gradient-to-r from-blue-900 to-indigo-800 relative">
-          <div className="absolute -bottom-12 left-6">
-            <div 
-              onClick={() => fileInputRef.current?.click()}
-              className="w-24 h-24 bg-white rounded-2xl shadow-md border-4 border-white flex items-center justify-center overflow-hidden cursor-pointer relative group"
-            >
-              {profile.logo_url ? (
-                <img src={profile.logo_url} alt="Profile" className="w-full h-full object-cover" />
-              ) : (
-                <span className="text-3xl text-gray-400">🏪</span>
-              )}
-              
-              <div className="absolute inset-0 bg-black/50 hidden group-hover:flex items-center justify-center text-white text-xs font-bold">
-                {uploading ? '...' : 'CHANGE'}
-              </div>
-            </div>
-            <input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageUpload} className="hidden" />
-            <p className="text-xs text-gray-500 mt-2 text-center font-medium">Click to upload</p>
-          </div>
-        </div>
-
-        {/* FORM */}
-        <div className="p-6 pt-16 space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="text-sm font-bold text-gray-700">Business / Shop Name *</label>
-              <input type="text" value={profile.name} onChange={e => setProfile({...profile, name: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label className="text-sm font-bold text-gray-700">Owner Name</label>
-              <input type="text" value={profile.owner_name} onChange={e => setProfile({...profile, owner_name: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label className="text-sm font-bold text-gray-700">Phone Number</label>
-              <input type="tel" value={profile.phone} onChange={e => setProfile({...profile, phone: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label className="text-sm font-bold text-gray-700">City</label>
-              <input type="text" value={profile.city} onChange={e => setProfile({...profile, city: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label className="text-sm font-bold text-gray-700">State</label>
-              <input type="text" value={profile.state} onChange={e => setProfile({...profile, state: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label className="text-sm font-bold text-gray-700">Pincode</label>
-              <input type="text" value={profile.pincode} onChange={e => setProfile({...profile, pincode: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-sm font-bold text-gray-700">Full Address</label>
-            <textarea value={profile.address} onChange={e => setProfile({...profile, address: e.target.value})} rows={2} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-          </div>
-
-          <button onClick={handleSave} disabled={saving} className="w-full bg-blue-600 text-white py-3.5 rounded-xl font-bold shadow-md hover:bg-blue-700 transition disabled:opacity-50">
-            {saving ? 'Saving...' : 'Save Profile Details'}
+    <div className="max-w-2xl mx-auto pb-24 space-y-4">
+      {/* PREMIUM DIGITAL PARTNER CARD */}
+      <div className="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+        {/* VIP Gradient Cover */}
+        <div className="relative h-32 bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-900 p-4 flex justify-between items-start">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-300 text-[10px] font-extrabold tracking-wide uppercase">
+            ✓ Verified Partner
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsEditing(!isEditing)}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-black shadow-md transition ${
+              isEditing ? 'bg-white/20 text-white border border-white/30' : 'bg-white text-slate-900 hover:scale-105'
+            }`}
+          >
+            {isEditing ? '✕ Close Edit' : '✏️ Edit Profile'}
           </button>
         </div>
-      </div>
 
+        {/* Avatar & Business Header */}
+        <div className="px-5 pb-6 relative">
+          <div className="flex items-end justify-between -mt-12 mb-4">
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className="relative w-24 h-24 rounded-3xl bg-white p-1 shadow-lg border border-slate-100 cursor-pointer group"
+            >
+              <div className="w-full h-full rounded-[20px] overflow-hidden bg-indigo-50 flex items-center justify-center">
+                {profile.logo_url ? (
+                  <img src={profile.logo_url} alt="Business Logo" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-3xl font-black text-indigo-600">{(profile.name || 'V').charAt(0).toUpperCase()}</span>
+                )}
+              </div>
+              <span className="absolute -bottom-1 -right-1 bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
+                {uploading ? '...' : '📷'}
+              </span>
+              <input type="file" accept="image/*" ref={fileInputRef} onChange={handleImageUpload} className="hidden" />
+            </div>
+
+            {!isEditing && (
+              <span className="text-[11px] font-bold text-slate-400">Tap photo to update</span>
+            )}
+          </div>
+
+          {/* VIEW MODE: Clean Premium Info Cards */}
+          {!isEditing ? (
+            <div className="space-y-4">
+              <div>
+                <h1 className="text-2xl font-black text-slate-900 tracking-tight">{profile.name || 'Your Business Name'}</h1>
+                <p className="text-xs font-bold text-indigo-600 mt-0.5">👤 Owner: {profile.owner_name || 'Not added'}</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-extrabold text-slate-400 uppercase">📞 Contact Number</p>
+                  <p className="text-sm font-extrabold text-slate-800 mt-0.5">{profile.phone || 'Not added'}</p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-extrabold text-slate-400 uppercase">🏙️ City & State</p>
+                  <p className="text-sm font-extrabold text-slate-800 mt-0.5">
+                    {[profile.city, profile.state].filter(Boolean).join(', ') || 'Not added'}
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-extrabold text-slate-400 uppercase">📮 Pincode</p>
+                  <p className="text-sm font-extrabold text-slate-800 mt-0.5">{profile.pincode || 'Not added'}</p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 sm:col-span-2">
+                  <p className="text-[10px] font-extrabold text-slate-400 uppercase">📍 Full Business Address</p>
+                  <p className="text-sm font-bold text-slate-700 mt-0.5 leading-relaxed">{profile.address || 'Address update karne ke liye Edit Profile dabayein'}</p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* EDIT MODE: Opens only when Edit Profile is clicked */
+            <div className="space-y-4 pt-2 border-t border-slate-100">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="text-xs font-extrabold text-slate-700">Business / Shop Name *</label>
+                  <input type="text" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-slate-700">Owner Name</label>
+                  <input type="text" value={profile.owner_name} onChange={(e) => setProfile({ ...profile, owner_name: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-slate-700">Phone Number</label>
+                  <input type="tel" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-slate-700">City</label>
+                  <input type="text" value={profile.city} onChange={(e) => setProfile({ ...profile, city: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-slate-700">State</label>
+                  <input type="text" value={profile.state} onChange={(e) => setProfile({ ...profile, state: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-slate-700">Pincode</label>
+                  <input type="text" value={profile.pincode} onChange={(e) => setProfile({ ...profile, pincode: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-extrabold text-slate-700">Full Address</label>
+                <textarea value={profile.address} onChange={(e) => setProfile({ ...profile, address: e.target.value })} rows={2} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+
+              <div className="flex gap-3 pt-1">
+                <button type="button" onClick={() => setIsEditing(false)} className="flex-1 py-3 bg-slate-100 text-slate-700 rounded-2xl font-bold text-sm">
+                  Cancel
+                </button>
+                <button type="button" onClick={handleSave} disabled={saving} className="flex-1 py-3 bg-indigo-600 text-white rounded-2xl font-black text-sm shadow-lg disabled:opacity-50">
+                  {saving ? 'Saving...' : 'Save Profile Details'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
