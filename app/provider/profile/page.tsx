@@ -23,6 +23,11 @@ export default function ProviderProfilePage() {
     state: '',
     pincode: '',
     logo_url: '',
+    upi_id: '',
+    bank_name: '',
+    bank_account_no: '',
+    ifsc_code: '',
+    gst_number: '',
   });
 
   useEffect(() => {
@@ -46,6 +51,11 @@ export default function ProviderProfilePage() {
             state: data.state || '',
             pincode: data.pincode || '',
             logo_url: data.logo_url || '',
+            upi_id: data.upi_id || '',
+            bank_name: data.bank_name || '',
+            bank_account_no: data.bank_account_no || '',
+            ifsc_code: data.ifsc_code || '',
+            gst_number: data.gst_number || '',
           });
         }
       } catch (err: any) {
@@ -93,6 +103,11 @@ export default function ProviderProfilePage() {
       city: profile.city.trim(),
       state: profile.state.trim(),
       pincode: profile.pincode.trim(),
+      upi_id: profile.upi_id.trim(),
+      bank_name: profile.bank_name.trim(),
+      bank_account_no: profile.bank_account_no.trim(),
+      ifsc_code: profile.ifsc_code.trim().toUpperCase(),
+      gst_number: profile.gst_number.trim().toUpperCase(),
     }).eq('id', activeId);
 
     if (!error) {
@@ -194,6 +209,26 @@ export default function ProviderProfilePage() {
                   <p className="text-sm font-extrabold text-slate-800 mt-0.5">{profile.pincode || 'Not added'}</p>
                 </div>
 
+                                <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100">
+                  <p className="text-[10px] font-extrabold text-indigo-500 uppercase">💳 UPI ID (For Bill QR)</p>
+                  <p className="text-sm font-extrabold text-slate-800 mt-0.5">{profile.upi_id || 'Not added'}</p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                  <p className="text-[10px] font-extrabold text-slate-400 uppercase">🏦 Bank & A/c No</p>
+                  <p className="text-sm font-extrabold text-slate-800 mt-0.5">
+                    {profile.bank_name || profile.bank_account_no ? `${profile.bank_name} ${profile.bank_account_no ? "• " + profile.bank_account_no : ""}` : 'Not added'}
+                  </p>
+                  {profile.ifsc_code && <p className="text-[11px] text-slate-500 font-bold">IFSC: {profile.ifsc_code}</p>}
+                </div>
+
+                {profile.gst_number && (
+                  <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+                    <p className="text-[10px] font-extrabold text-emerald-600 uppercase">🧾 GSTIN Number</p>
+                    <p className="text-sm font-extrabold text-slate-800 mt-0.5">{profile.gst_number}</p>
+                  </div>
+                )}
+
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 sm:col-span-2">
                   <p className="text-[10px] font-extrabold text-slate-400 uppercase">📍 Full Business Address</p>
                   <p className="text-sm font-bold text-slate-700 mt-0.5 leading-relaxed">{profile.address || 'Address update karne ke liye Edit Profile dabayein'}</p>
@@ -227,6 +262,26 @@ export default function ProviderProfilePage() {
                 <div>
                   <label className="text-xs font-extrabold text-slate-700">Pincode</label>
                   <input type="text" value={profile.pincode} onChange={(e) => setProfile({ ...profile, pincode: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-slate-700">UPI ID (Bill QR ke liye)</label>
+                  <input type="text" placeholder="e.g. name@okicici" value={profile.upi_id} onChange={(e) => setProfile({ ...profile, upi_id: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-slate-700">Bank Name</label>
+                  <input type="text" placeholder="e.g. State Bank of India" value={profile.bank_name} onChange={(e) => setProfile({ ...profile, bank_name: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-slate-700">Bank Account Number</label>
+                  <input type="text" placeholder="Account Number" value={profile.bank_account_no} onChange={(e) => setProfile({ ...profile, bank_account_no: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-slate-700">IFSC Code</label>
+                  <input type="text" placeholder="e.g. SBIN0001234" value={profile.ifsc_code} onChange={(e) => setProfile({ ...profile, ifsc_code: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-extrabold text-slate-700">GST Number (Optional)</label>
+                  <input type="text" placeholder="GSTIN" value={profile.gst_number} onChange={(e) => setProfile({ ...profile, gst_number: e.target.value })} className="w-full p-3 border border-slate-200 rounded-2xl mt-1 text-sm font-semibold uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
                 </div>
               </div>
 

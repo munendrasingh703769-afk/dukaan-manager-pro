@@ -238,7 +238,7 @@ export default function ProviderSalesPage() {
                 <th className="py-1.5 px-1">Item / Service</th>
                 <th className="py-1.5 px-1 text-right">Rate</th>
                 <th className="py-1.5 px-1 text-right">Qty</th>
-                <th className="py-1.5 px-1 text-right">Taxable</th>
+                {inv.isGstBill && <th className="py-1.5 px-1 text-right">Taxable</th>}
                 {inv.isGstBill && <th className="py-1.5 px-1 text-right">GST</th>}
                 <th className="py-1.5 px-1 text-right">Amount</th>
               </tr>
@@ -253,7 +253,7 @@ export default function ProviderSalesPage() {
                     <td className="py-1.5 px-1 font-bold">{it.name}<span className="block text-[10px] font-normal text-slate-500">HSN/SAC: {it.hsn}</span></td>
                     <td className="py-1.5 px-1 text-right">₹{it.price.toFixed(2)}</td>
                     <td className="py-1.5 px-1 text-right">{it.qty}</td>
-                    <td className="py-1.5 px-1 text-right">₹{txVal.toFixed(2)}</td>
+                    {inv.isGstBill && <td className="py-1.5 px-1 text-right">₹{txVal.toFixed(2)}</td>}
                     {inv.isGstBill && <td className="py-1.5 px-1 text-right">₹{txAmt.toFixed(2)} ({it.gst}%)</td>}
                     <td className="py-1.5 px-1 text-right font-bold">₹{(txVal + txAmt).toFixed(2)}</td>
                   </tr>
@@ -270,9 +270,9 @@ export default function ProviderSalesPage() {
             <div className="text-right space-y-0.5">
               <p>Subtotal: ₹{inv.rawSubTotal.toFixed(2)}</p>
               {inv.discountAmount > 0 && <p className="text-emerald-700">Discount: - ₹{inv.discountAmount.toFixed(2)}</p>}
-              <p className="font-semibold">Taxable Value: ₹{inv.taxableTotal.toFixed(2)}</p>
+              {inv.isGstBill && <p className="font-semibold">Taxable Value: ₹{inv.taxableTotal.toFixed(2)}</p>}
               {inv.isGstBill && <p>Total GST: + ₹{inv.totalGst.toFixed(2)}</p>}
-              <p className="text-slate-500">Exact Total: ₹{(inv.taxableTotal + inv.totalGst).toFixed(2)}</p>
+              {inv.isGstBill && <p className="text-slate-500">Exact Total: ₹{(inv.taxableTotal + inv.totalGst).toFixed(2)}</p>}
               {inv.roundOff !== 0 && <p className="font-bold">Round Off: {inv.roundOff > 0 ? `+ ₹${inv.roundOff.toFixed(2)}` : `- ₹${Math.abs(inv.roundOff).toFixed(2)}`}</p>}
               <p className="text-base font-black border-t border-slate-400 pt-1">Grand Total: ₹{inv.grandTotal.toFixed(2)}</p>
             </div>
@@ -297,7 +297,7 @@ export default function ProviderSalesPage() {
 
           <div className="mt-4 pt-2 border-t text-[10px] text-slate-500">
             <p className="font-bold text-slate-700">Terms and Conditions:</p>
-            <p>1. Goods once sold cannot be taken back or exchanged. 2. Subject to local jurisdiction.</p>
+            <p>1. Services / Goods once rendered or sold cannot be cancelled or refunded. 2. Subject to local jurisdiction.</p>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3 print:hidden">
