@@ -43,6 +43,7 @@ export default function ProviderSalesPage() {
   const [srvName, setSrvName] = useState("");
   const [srvPrice, setSrvPrice] = useState("");
   const [srvGst, setSrvGst] = useState("18");
+  const [srvHsn, setSrvHsn] = useState("");
 
   const [cart, setCart] = useState<any[]>([]);
   const [generatedInvoice, setGeneratedInvoice] = useState<any | null>(null);
@@ -76,14 +77,14 @@ export default function ProviderSalesPage() {
       if (ex.qty + 1 > Number(p.stock)) return alert(`⚠️ केवल ${p.stock} स्टॉक उपलब्ध है!`);
       setCart(cart.map((x) => (x.id === p.id && !x.isService ? { ...x, qty: x.qty + 1 } : x)));
     } else {
-      setCart([...cart, { id: p.id, name: p.name, hsn: p.hsn_code || "8517", price: Number(p.selling_price), gst: Number(p.tax_percentage || 18), qty: 1, maxStock: Number(p.stock), isService: false }]);
+      setCart([...cart, { id: p.id, name: p.name, hsn: (p.hsn_code || "").trim(), price: Number(p.selling_price), gst: Number(p.tax_percentage || 18), qty: 1, maxStock: Number(p.stock), isService: false }]);
     }
   };
 
   const addServiceToCart = () => {
     if (!srvName.trim() || !srvPrice) return alert("सर्विस का नाम और चार्ज डालें");
-    setCart([...cart, { id: "SRV-" + Date.now(), name: srvName.trim(), hsn: "9987", price: Number(srvPrice), gst: Number(srvGst), qty: 1, maxStock: 9999, isService: true }]);
-    setSrvName(""); setSrvPrice("");
+    setCart([...cart, { id: "SRV-" + Date.now(), name: srvName.trim(), hsn: srvHsn.trim(), price: Number(srvPrice), gst: Number(srvGst), qty: 1, maxStock: 9999, isService: true }]);
+    setSrvName(""); setSrvPrice(""); setSrvHsn("");
   };
 
   const updateQty = (id: string, q: number) => {
@@ -126,7 +127,7 @@ export default function ProviderSalesPage() {
         const itemTax = isGstBill ? itemTaxable * (x.gst / 100) : 0;
         return {
           sale_id: saleData.id, business_id: activeId, product_id: x.isService ? null : x.id,
-          product_name: x.name, qty: x.qty, price: x.price, gst_percent: isGstBill ? x.gst : 0,
+          product_name: x.name, hsn_code: x.hsn || null, qty: x.qty, price: x.price, gst_percent: isGstBill ? x.gst : 0,
           total: Number((itemTaxable + itemTax).toFixed(2))
         };
       });
@@ -142,7 +143,7 @@ export default function ProviderSalesPage() {
       }
 
       const firmName = (biz?.shop_name || (biz?.name && !biz.name.toLowerCase().includes("online service") ? biz.name : "") || (providerOwnerName ? `${providerOwnerName} Enterprises` : "VyapaarSetu Store"));
-      const upiStr = `upi://pay?pa=${biz?.upi_id || "vyapaarsetu@upi"}&pn=${encodeURIComponent(firmName)}&am=${grandTotal}&cu=INR`;
+      const upiStr = `upi://pay?pa=${biz?.upi_id || ""}&pn=${encodeURIComponent(firmName)}&am=${grandTotal}&cu=INR`;
       const qrImg = await QRCode.toDataURL(upiStr, { width: 160, margin: 1 });
       setQrDataUrl(qrImg);
       setGeneratedInvoice({ firmName, providerOwnerName,
@@ -158,12 +159,12 @@ export default function ProviderSalesPage() {
   const openPastInvoice = async (sale: any) => {
     const firmName = (biz?.shop_name || (biz?.name && !biz.name.toLowerCase().includes("online service") ? biz.name : "") || (providerOwnerName ? `${providerOwnerName} Enterprises` : "VyapaarSetu Store"));
     let items = (sale.sale_items || []).map((it: any) => ({
-      name: it.product_name, hsn: it.product_id ? "8517" : "9987", isService: !it.product_id,
+      name: it.product_name, hsn: (it.hsn_code || "").trim(), isService: !it.product_id,
       price: Number(it.price), gst: Number(it.gst_percent || 0), qty: Number(it.qty)
     }));
     const gTotalInit = Number(sale.total_amount || 0);
     if (items.length === 0 && gTotalInit > 0) {
-      items = [{ name: sale.notes || "Service Charge", hsn: "9987", isService: true, price: gTotalInit, gst: 0, qty: 1 }];
+      items = [{ name: sale.notes || "Service Charge", hsn: "", isService: true, price: gTotalInit, gst: 0, qty: 1 }];
     }
     const rawSub = items.reduce((sum: number, x: any) => sum + x.price * x.qty, 0);
     const taxable = Number(sale.subtotal || rawSub);
@@ -171,7 +172,7 @@ export default function ProviderSalesPage() {
     const gstAmt = Number(sale.total_gst || 0);
     const gTotal = Number(sale.total_amount || 0);
     const rOff = Number((gTotal - (taxable + gstAmt)).toFixed(2));
-    const upiStr = `upi://pay?pa=${biz?.upi_id || "vyapaarsetu@upi"}&pn=${encodeURIComponent(firmName)}&am=${gTotal}&cu=INR`;
+    const upiStr = `upi://pay?pa=${biz?.upi_id || ""}&pn=${encodeURIComponent(firmName)}&am=${gTotal}&cu=INR`;
     const qrImg = await QRCode.toDataURL(upiStr, { width: 160, margin: 1 });
     setQrDataUrl(qrImg);
     setGeneratedInvoice({
@@ -190,7 +191,7 @@ export default function ProviderSalesPage() {
 
   if (generatedInvoice) {
     const inv = generatedInvoice;
-    const upiId = biz?.upi_id || "vyapaarsetu@upi";
+    const upiId = biz?.upi_id || "";
     const qrUrl = `https://qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(`upi://pay?pa=${upiId}&pn=${biz?.name || "Store"}&am=${inv.grandTotal}&cu=INR`)}`;//qrserver.com{encodeURIComponent(`upi://pay?pa=${upiId}&pn=${biz?.name || "Store"}&am=${inv.grandTotal}&cu=INR`)}`;
     return (
       <div className="max-w-3xl mx-auto pb-20 space-y-4">
@@ -249,7 +250,7 @@ export default function ProviderSalesPage() {
                 return (
                   <tr key={idx} className="border-b border-slate-200">
                     <td className="py-1.5 px-1">{idx + 1}</td>
-                    <td className="py-1.5 px-1 font-bold">{it.name}<span className="block text-[10px] font-normal text-slate-500">HSN/SAC: {it.hsn}</span></td>
+                    <td className="py-1.5 px-1 font-bold">{it.name} {(it.isService || !it.product_id) && <span className="ml-1 px-1.5 py-0.5 text-[9px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded">Service Charge</span>}{it.hsn && <span className="block text-[10px] font-normal text-slate-500">HSN/SAC: {it.hsn}</span>}</td>
                     <td className="py-1.5 px-1 text-right">₹{it.price.toFixed(2)}</td>
                     <td className="py-1.5 px-1 text-right">{(it.isService || it.hsn === "9987") ? "-" : it.qty}</td>
                     {inv.isGstBill && <td className="py-1.5 px-1 text-right">₹{txVal.toFixed(2)}</td>}
@@ -301,6 +302,7 @@ export default function ProviderSalesPage() {
           <div className="mt-4 pt-2 border-t text-[10px] text-slate-500">
             <p className="font-bold text-slate-700">Terms and Conditions:</p>
             <p>1. Services / Goods once rendered or sold cannot be cancelled or refunded. 2. Subject to local jurisdiction.</p>
+              <p className="mt-2 pt-2 border-t border-slate-200 text-center font-bold text-slate-600">Generated via VyapaarSetu (vyapaarsetu.online)</p>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3 print:hidden">
@@ -333,6 +335,7 @@ export default function ProviderSalesPage() {
             <div className="grid grid-cols-4 gap-2">
               <input placeholder="Service Name (e.g. AC Repair)" value={srvName} onChange={(e) => setSrvName(e.target.value)} className="col-span-2 p-2 border rounded-xl text-xs" />
               <input type="number" placeholder="Charge ₹" value={srvPrice} onChange={(e) => setSrvPrice(e.target.value)} className="p-2 border rounded-xl text-xs" />
+                  <input type="text" placeholder="HSN / SAC (Optional)" value={srvHsn} onChange={(e) => setSrvHsn(e.target.value)} className="col-span-2 p-2 border rounded-xl text-xs" />
               {isGstBill ? (
                 <select value={srvGst} onChange={(e) => setSrvGst(e.target.value)} className="p-2 border rounded-xl text-xs bg-white">
                   <option value="0">0%</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option>
