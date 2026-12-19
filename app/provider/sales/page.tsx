@@ -157,10 +157,14 @@ export default function ProviderSalesPage() {
 
   const openPastInvoice = async (sale: any) => {
     const firmName = (biz?.shop_name || (biz?.name && !biz.name.toLowerCase().includes("online service") ? biz.name : "") || (providerOwnerName ? `${providerOwnerName} Enterprises` : "VyapaarSetu Store"));
-    const items = (sale.sale_items || []).map((it: any) => ({
-      name: it.product_name, hsn: it.product_id ? "8517" : "9987",
+    let items = (sale.sale_items || []).map((it: any) => ({
+      name: it.product_name, hsn: it.product_id ? "8517" : "9987", isService: !it.product_id,
       price: Number(it.price), gst: Number(it.gst_percent || 0), qty: Number(it.qty)
     }));
+    const gTotalInit = Number(sale.total_amount || 0);
+    if (items.length === 0 && gTotalInit > 0) {
+      items = [{ name: sale.notes || "Service Charge", hsn: "9987", isService: true, price: gTotalInit, gst: 0, qty: 1 }];
+    }
     const rawSub = items.reduce((sum: number, x: any) => sum + x.price * x.qty, 0);
     const taxable = Number(sale.subtotal || rawSub);
     const disc = Math.max(0, Number((rawSub - taxable).toFixed(2)));
@@ -192,12 +196,7 @@ export default function ProviderSalesPage() {
       <div className="max-w-3xl mx-auto pb-20 space-y-4">
         <div className="flex justify-between items-center bg-white p-3 rounded-2xl shadow-sm border print:hidden">
           <button onClick={() => setGeneratedInvoice(null)} className="px-4 py-2 bg-slate-100 rounded-xl text-xs font-bold">← नया बिल बनाएं</button>
-          <div className="flex gap-2">
-            <button onClick={() => window.print()} className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-extrabold">🖨️ Print / Save PDF</button>
-            {inv.customerPhone && (
-              <a href={`https://wa.me{inv.customerPhone.replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(`*${biz?.name || "VyapaarSetu"} - ${inv.isGstBill ? "TAX INVOICE" : "BILL"}*\nInvoice: ${inv.invNo}\nCustomer: ${inv.customerName}\nTotal: ₹${inv.grandTotal}\nPaid: ₹${inv.totalPaid} | Due: ₹${inv.dueAmount}\nThank you!`)}`} target="_blank" className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-extrabold">📲 WhatsApp</a>
-            )}
-          </div>
+          
         </div>
 
         <div id="printable-invoice" className="bg-white p-6 rounded-xl border border-slate-300 shadow-sm text-slate-900 text-xs">
@@ -252,7 +251,7 @@ export default function ProviderSalesPage() {
                     <td className="py-1.5 px-1">{idx + 1}</td>
                     <td className="py-1.5 px-1 font-bold">{it.name}<span className="block text-[10px] font-normal text-slate-500">HSN/SAC: {it.hsn}</span></td>
                     <td className="py-1.5 px-1 text-right">₹{it.price.toFixed(2)}</td>
-                    <td className="py-1.5 px-1 text-right">{it.qty}</td>
+                    <td className="py-1.5 px-1 text-right">{(it.isService || it.hsn === "9987") ? "-" : it.qty}</td>
                     {inv.isGstBill && <td className="py-1.5 px-1 text-right">₹{txVal.toFixed(2)}</td>}
                     {inv.isGstBill && <td className="py-1.5 px-1 text-right">₹{txAmt.toFixed(2)} ({it.gst}%)</td>}
                     <td className="py-1.5 px-1 text-right font-bold">₹{(txVal + txAmt).toFixed(2)}</td>
@@ -284,11 +283,15 @@ export default function ProviderSalesPage() {
               {qrDataUrl && <img src={qrDataUrl} alt="UPI QR" className="w-24 h-24 border p-1 rounded" />}
             </div>
             <div>
-              <p className="font-bold">Bank Details:</p>
-              <p>Bank: {biz?.bank_name || "HDFC / SBI"}</p>
-              <p>A/c #: {biz?.account_no || "Update in Profile"}</p>
-              <p>IFSC: {biz?.ifsc_code || "-"}</p>
-            </div>
+                {(biz?.bank_name || biz?.bank_account_no) && (
+                  <>
+                    <p className="font-bold">Bank Details:</p>
+                    {biz?.bank_name && <p>Bank: {biz.bank_name}</p>}
+                    {biz?.bank_account_no && <p>A/c #: {biz.bank_account_no}</p>}
+                    {biz?.ifsc_code && <p>IFSC: {biz.ifsc_code}</p>}
+                  </>
+                )}
+              </div>
             <div className="text-right self-end">
               <p className="font-bold mb-6">For {inv.firmName}</p>
               <p className="border-t border-slate-400 inline-block pt-1 font-bold">Authorized Signatory</p>
