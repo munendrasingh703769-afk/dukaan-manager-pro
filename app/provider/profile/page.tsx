@@ -32,7 +32,7 @@ export default function ProviderProfilePage() {
     pan_number: '',
     upi_id: '',
     bank_name: '',
-    bank_account_no: '',
+    bank_account: '',
     ifsc_code: '',
     authorized_signatory: '',
     invoice_prefix: 'VS',
@@ -71,7 +71,7 @@ export default function ProviderProfilePage() {
             pan_number: data.pan_number || '',
             upi_id: data.upi_id || '',
             bank_name: data.bank_name || '',
-            bank_account_no: data.bank_account_no || data.bank_account || '',
+            bank_account: data.bank_account || data.bank_account || '',
             ifsc_code: data.ifsc_code || '',
             authorized_signatory: data.authorized_signatory || data.owner_name || '',
             invoice_prefix: data.invoice_prefix || 'VS',
@@ -139,8 +139,7 @@ export default function ProviderProfilePage() {
       pan_number: profile.pan_number.trim().toUpperCase(),
       upi_id: profile.upi_id.trim(),
       bank_name: profile.bank_name.trim(),
-      bank_account_no: profile.bank_account_no.trim(),
-      bank_account: profile.bank_account_no.trim(),
+      bank_account: profile.bank_account.trim(),
       ifsc_code: profile.ifsc_code.trim().toUpperCase(),
       authorized_signatory: profile.authorized_signatory.trim(),
       invoice_prefix: cleanPrefix || 'VS',
@@ -193,7 +192,7 @@ export default function ProviderProfilePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="p-3 rounded-2xl bg-slate-50 border"><p className="text-[10px] font-bold text-slate-400">📞 CONTACT</p><p className="text-xs font-extrabold">{profile.phone}</p><p className="text-[11px] text-slate-500">{profile.email || 'No Email'}</p></div>
                 <div className="p-3 rounded-2xl bg-slate-50 border"><p className="text-[10px] font-bold text-slate-400">🧾 TAX & PAN</p><p className="text-xs font-extrabold">{profile.gst_type === 'Registered' ? `GST: ${profile.gst_number}` : 'Unregistered (Non-GST)'}</p>{profile.pan_number && <p className="text-[11px] text-slate-500">PAN: {profile.pan_number}</p>}</div>
-                <div className="p-3 rounded-2xl bg-indigo-50/60 border border-indigo-100"><p className="text-[10px] font-bold text-indigo-500">💳 UPI & BANK</p><p className="text-xs font-extrabold">UPI: {profile.upi_id || 'Not added'}</p>{(profile.bank_name || profile.bank_account_no) && <p className="text-[11px] text-slate-600">{profile.bank_name} • {profile.bank_account_no} ({profile.ifsc_code})</p>}</div>
+                <div className="p-3 rounded-2xl bg-indigo-50/60 border border-indigo-100"><p className="text-[10px] font-bold text-indigo-500">💳 UPI & BANK</p><p className="text-xs font-extrabold">UPI: {profile.upi_id || 'Not added'}</p>{(profile.bank_name || profile.bank_account) && <p className="text-[11px] text-slate-600">{profile.bank_name} • {profile.bank_account} ({profile.ifsc_code})</p>}</div>
                 <div className="p-3 rounded-2xl bg-slate-50 border"><p className="text-[10px] font-bold text-slate-400">✍️ SIGNATORY</p><p className="text-xs font-extrabold">{profile.authorized_signatory || profile.owner_name || '-'}</p>{profile.signature_url && <img src={profile.signature_url} alt="Sign" className="h-7 mt-1 object-contain" />}</div>
                 <div className="p-3 rounded-2xl bg-slate-50 border sm:col-span-2"><p className="text-[10px] font-bold text-slate-400">📍 ADDRESS</p><p className="text-xs font-bold">{[profile.address, profile.city, profile.state, profile.pincode].filter(Boolean).join(', ') || '-'}</p>{!sameAsBusinessAddr && profile.billing_address && <p className="text-[11px] text-indigo-700 mt-1"><b>Billing:</b> {profile.billing_address}</p>}</div>
               </div>
@@ -229,7 +228,7 @@ export default function ProviderProfilePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <input type="text" placeholder="UPI ID (e.g. name@upi)" value={profile.upi_id} onChange={(e) => setProfile({ ...profile, upi_id: e.target.value })} className="p-2.5 border rounded-xl text-xs font-bold" />
                 <input type="text" placeholder="Bank Name" value={profile.bank_name} onChange={(e) => setProfile({ ...profile, bank_name: e.target.value })} className="p-2.5 border rounded-xl text-xs" />
-                <input type="text" placeholder="Bank Account Number" value={profile.bank_account_no} onChange={(e) => setProfile({ ...profile, bank_account_no: e.target.value })} className="p-2.5 border rounded-xl text-xs" />
+                <input type="text" placeholder="Bank Account Number" value={profile.bank_account} onChange={(e) => setProfile({ ...profile, bank_account: e.target.value })} className="p-2.5 border rounded-xl text-xs" />
                 <input type="text" placeholder="IFSC Code" value={profile.ifsc_code} onChange={(e) => setProfile({ ...profile, ifsc_code: e.target.value.toUpperCase() })} className="p-2.5 border rounded-xl text-xs uppercase" />
                 <input type="text" placeholder="Authorized Signatory Name" value={profile.authorized_signatory} onChange={(e) => setProfile({ ...profile, authorized_signatory: e.target.value })} className="p-2.5 border rounded-xl text-xs" />
                 <div className="flex items-center gap-2">

@@ -667,11 +667,11 @@ export default function ProviderProfessionalBillingPage() {
 
               <div className="grid grid-cols-2 gap-4 pt-3 border-t border-slate-300 text-xs items-end">
                 <div className="space-y-1">
-                  {(biz?.bank_name || biz?.bank_account_no) && (
+                  {(biz?.bank_name || biz?.bank_account) && (
                     <div>
                       <p className="font-extrabold">Bank Details:</p>
                       {biz?.bank_name && <p>Bank: {biz.bank_name}</p>}
-                      {biz?.bank_account_no && <p>A/c: {biz.bank_account_no}</p>}
+                      {biz?.bank_account && <p>A/c: {biz.bank_account}</p>}
                       {biz?.ifsc_code && <p>IFSC: {biz.ifsc_code}</p>}
                     </div>
                   )}
