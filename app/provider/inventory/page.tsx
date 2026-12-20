@@ -11,7 +11,8 @@ type Product = {
   purchase_price: number;
   selling_price: number;
   stock: number;
-  tax_percentage: number;
+  tax_percentage: number | string;
+  hsn_code?: string;
 }
 
 export default function ProviderInventoryPage() {
@@ -27,7 +28,7 @@ export default function ProviderInventoryPage() {
   const [addingCat, setAddingCat] = useState(false);
   const [customCatName, setCustomCatName] = useState("");
   const [newProduct, setNewProduct] = useState({
-    name: '', category: '', purchase_price: '', mrp: '', selling_price: '', stock: '', max_stock: '', description: '', tax_percentage: 18
+    name: '', category: '', purchase_price: '', mrp: '', selling_price: '', stock: '', max_stock: '', description: '', tax_percentage: '', hsn_code: ''
   });
 
   const toggleCustomerVisibility = async (item: any) => {
@@ -151,8 +152,9 @@ export default function ProviderInventoryPage() {
         stock_qty: Number(newProduct.stock) || 0,
         max_stock: Number(newProduct.max_stock) || Number(newProduct.stock) || 0,
         description: newProduct.description || '',
-      tax_percentage: Number(newProduct.tax_percentage),
-      gst_percent: Number(newProduct.tax_percentage),
+      tax_percentage: Number(newProduct.tax_percentage) || 0,
+      gst_percent: Number(newProduct.tax_percentage) || 0,
+      hsn_code: (newProduct.hsn_code || "").trim() || null,
       unit: 'pcs',
       image_url: productImages[0] || null,
       images: productImages
@@ -160,7 +162,7 @@ export default function ProviderInventoryPage() {
 
     if (!error) {
       setIsModalOpen(false);
-      setNewProduct({ name: '', category: shopCategories[0]?.name || '', purchase_price: '', selling_price: '', stock: '', tax_percentage: 18 });
+      setNewProduct({ name: '', category: shopCategories[0]?.name || '', purchase_price: '', selling_price: '', stock: '', tax_percentage: '', hsn_code: '' });
       fetchData();
     } else {
       alert("Error adding product: " + error.message);
@@ -275,10 +277,14 @@ export default function ProviderInventoryPage() {
                 </div>
                 <div>
                   <label className="text-sm font-bold text-gray-700">GST (%)</label>
-                  <input type="number" step="0.01" min="0" max="100" list="inv-gst-list" value={newProduct.tax_percentage} onChange={(e) => setNewProduct({...newProduct, tax_percentage: Number(e.target.value)})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none bg-white focus:ring-2 focus:ring-blue-500" />
+                  <input type="number" step="0.01" min="0" max="100" placeholder="e.g. 18 or 2.5" list="inv-gst-list" value={newProduct.tax_percentage} onChange={(e) => setNewProduct({...newProduct, tax_percentage: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none bg-white focus:ring-2 focus:ring-blue-500" />
                   <datalist id="inv-gst-list">
                     {[0, 0.25, 1, 1.5, 2, 2.5, 3, 5, 12, 18, 28].map(r => <option key={r} value={r}>{r}%</option>)}
                   </datalist>
+                </div>
+                <div className="col-span-2">
+                  <label className="text-sm font-bold text-gray-700">HSN Code (Optional)</label>
+                  <input type="text" placeholder="Enter product HSN code..." value={newProduct.hsn_code || ""} onChange={(e) => setNewProduct({...newProduct, hsn_code: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none bg-white focus:ring-2 focus:ring-blue-500" />
                 </div>
               </div>
             </div>
