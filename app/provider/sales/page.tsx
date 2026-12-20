@@ -707,19 +707,19 @@ export default function ProviderProfessionalBillingPage() {
 
               <div className="grid grid-cols-2 gap-4 pt-3 border-t border-slate-300 text-xs items-end">
                 <div className="space-y-1">
-                  {(biz?.bank_name || biz?.bank_account) && (
+                  {(biz?.bank_name || biz?.bank_account || biz?.upi_id) && (
                     <div>
-                      <p className="font-extrabold">Bank Details:</p>
+                      <p className="font-extrabold">Bank & UPI Details:</p>
                       {biz?.bank_name && <p>Bank: {biz.bank_name}</p>}
                       {biz?.bank_account && <p>A/c: {biz.bank_account}</p>}
                       {biz?.ifsc_code && <p>IFSC: {biz.ifsc_code}</p>}
+                      {biz?.upi_id && <p className="font-bold text-slate-800">UPI ID: {biz.upi_id}</p>}
                     </div>
                   )}
                   {dueAmt > 0 && biz?.upi_id && qrDataUrl ? (
                     <div className="pt-1">
                       <p className="font-bold mb-1">Scan & Pay Due (₹{dueAmt.toFixed(2)}):</p>
                       <img src={qrDataUrl} alt="UPI QR" className="w-24 h-24 border p-1 rounded" />
-                      <p className="text-[9px] text-slate-500">{biz.upi_id}</p>
                     </div>
                   ) : dueAmt <= 0 ? (
                     <span className="inline-block px-2.5 py-1 border-2 border-emerald-600 text-emerald-700 font-black text-[10px] rounded uppercase">✓ PAID IN FULL</span>
