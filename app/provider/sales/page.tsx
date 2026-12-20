@@ -412,7 +412,24 @@ export default function ProviderProfessionalBillingPage() {
                 {products.length > 0 && (
                   <select onChange={(e) => {
                     const p = products.find((x) => x.id === e.target.value);
-                    if (p) setCart([...cart, { uid: 'PRD-' + Date.now(), product_id: p.id, name: p.name, description: '', hsn: p.hsn_code || '', qty: 1, unitLabel: p.unit || 'Nos', price: Number(p.selling_price || 0), discount: 0, gst: isGstActive ? Number(p.gst_percent || 0) : 0, isService: false }]);
+                    if (p) {
+                      const sell = Number(p.selling_price || 0);
+                      const mrpVal = Number(p.mrp || 0);
+                      const hasMrpDisc = mrpVal > sell && sell > 0;
+                      setCart([...cart, {
+                        uid: 'PRD-' + Date.now(),
+                        product_id: p.id,
+                        name: p.name,
+                        description: hasMrpDisc ? `MRP: ₹${mrpVal}` : '',
+                        hsn: p.hsn_code || '',
+                        qty: 1,
+                        unitLabel: p.unit || 'Nos',
+                        price: hasMrpDisc ? mrpVal : sell,
+                        discount: hasMrpDisc ? (mrpVal - sell) : 0,
+                        gst: isGstActive ? Number(p.gst_percent || p.tax_percentage || 0) : 0,
+                        isService: false
+                      }]);
+                    }
                     e.target.value = '';
                   }} className="px-2 py-1 border rounded-lg text-[11px] font-bold bg-blue-50 text-blue-800">
                     <option value="">+ Quick Product</option>
@@ -651,6 +668,7 @@ export default function ProviderProfessionalBillingPage() {
                       <th className="py-2 px-2 text-left">Item / Service</th>
                       <th className="py-2 px-2 text-right">{isSrv ? 'Qty/Hrs' : 'Qty'}</th>
                       <th className="py-2 px-2 text-right">Rate</th>
+                      <th className="py-2 px-2 text-right">Disc.</th>
                       {isGst && <th className="py-2 px-2 text-right">Taxable</th>}
                       {isGst && <th className="py-2 px-2 text-right">GST</th>}
                       <th className="py-2 px-2 text-right">Amount</th>
@@ -665,6 +683,7 @@ export default function ProviderProfessionalBillingPage() {
                           <td className="py-2 px-2"><p className="font-bold">{it.product_name}</p>{it.item_description && <p className="text-[10px] text-slate-500">{it.item_description}</p>}{isGst && it.hsn_code && <p className="text-[10px] text-slate-500">HSN/SAC: {it.hsn_code}</p>}</td>
                           <td className="py-2 px-2 text-right">{it.qty} {it.unit || ''}</td>
                           <td className="py-2 px-2 text-right">₹{Number(it.price || 0).toFixed(2)}</td>
+                          <td className="py-2 px-2 text-right text-emerald-700">{Number(it.discount || 0) > 0 ? `-₹${Number(it.discount).toFixed(2)}` : "-"}</td>
                           {isGst && <td className="py-2 px-2 text-right">₹{Number(it.taxable_amount || 0).toFixed(2)}</td>}
                           {isGst && <td className="py-2 px-2 text-right">₹{gstSum.toFixed(2)} <span className="text-[9px] text-slate-500">({it.gst_percent || 0}%)</span></td>}
                           <td className="py-2 px-2 text-right font-bold">₹{Number(it.line_total || 0).toFixed(2)}</td>
