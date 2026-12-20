@@ -660,33 +660,88 @@ export default function ProviderProfessionalBillingPage() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs border-collapse">
+              {/* MOBILE VIP COMPACT CARDS (320px - 480px, hidden on Desktop & Print) */}
+              <div className="block sm:hidden print:hidden space-y-2.5">
+                {items.map((it: any, idx: number) => {
+                  const gstSum = Number(it.cgst_amount || 0) + Number(it.sgst_amount || 0) + Number(it.igst_amount || 0);
+                  const discVal = Number(it.discount || 0);
+                  const txVal = Number(it.taxable_amount || (Number(it.price || 0) * Number(it.qty || 1) - discVal));
+                  return (
+                    <div key={idx} className="p-3 rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 shadow-xs space-y-2">
+                      <div className="flex justify-between items-start gap-2 border-b border-slate-100 pb-1.5">
+                        <div>
+                          <span className="text-[10px] font-black text-indigo-600">#{idx + 1}</span>
+                          <p className="text-xs font-black text-slate-900 leading-snug break-words">{it.product_name}</p>
+                          {it.item_description && <p className="text-[10px] font-semibold text-emerald-700">{it.item_description}</p>}
+                          {isGst && it.hsn_code && <p className="text-[9px] text-slate-400">HSN/SAC: {it.hsn_code}</p>}
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="text-[9px] font-bold text-slate-400 uppercase block">Final Amount</span>
+                          <span className="text-sm font-black text-slate-900">₹{Number(it.line_total || 0).toFixed(2)}</span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
+                        <div className="flex justify-between bg-white px-2 py-1 rounded-lg border border-slate-100">
+                          <span className="text-slate-500">Qty:</span>
+                          <span className="font-extrabold text-slate-800">{it.qty} {it.unit || ""}</span>
+                        </div>
+                        <div className="flex justify-between bg-white px-2 py-1 rounded-lg border border-slate-100">
+                          <span className="text-slate-500">Rate:</span>
+                          <span className="font-extrabold text-slate-800">₹{Number(it.price || 0).toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between bg-white px-2 py-1 rounded-lg border border-slate-100">
+                          <span className="text-slate-500">Discount:</span>
+                          <span className="font-extrabold text-emerald-700">{discVal > 0 ? `-₹${discVal.toFixed(2)}` : "₹0.00"}</span>
+                        </div>
+                        <div className="flex justify-between bg-white px-2 py-1 rounded-lg border border-slate-100">
+                          <span className="text-slate-500">Taxable:</span>
+                          <span className="font-extrabold text-slate-800">₹{txVal.toFixed(2)}</span>
+                        </div>
+                        {isGst && (
+                          <div className="col-span-2 flex justify-between bg-indigo-50/60 px-2 py-1 rounded-lg border border-indigo-100">
+                            <span className="text-indigo-700 font-bold">GST ({it.gst_percent || 0}%):</span>
+                            <span className="font-black text-indigo-900">₹{gstSum.toFixed(2)}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* DESKTOP & A4 PORTRAIT PDF PRINT TABLE (Exact aligned column widths) */}
+              <div className="hidden sm:block print:block">
+                <table className="w-full table-fixed border-collapse text-[11px] print:text-[10px]">
                   <thead>
-                    <tr className="bg-slate-900 text-white text-[11px]">
-                      <th className="py-2 px-2 text-left">#</th>
-                      <th className="py-2 px-2 text-left">Item / Service</th>
-                      <th className="py-2 px-2 text-right">{isSrv ? 'Qty/Hrs' : 'Qty'}</th>
-                      <th className="py-2 px-2 text-right">Rate</th>
-                      <th className="py-2 px-2 text-right">Disc.</th>
-                      {isGst && <th className="py-2 px-2 text-right">Taxable</th>}
-                      {isGst && <th className="py-2 px-2 text-right">GST</th>}
-                      <th className="py-2 px-2 text-right">Amount</th>
+                    <tr className="bg-slate-900 text-white">
+                      <th className="py-2 px-1.5 text-left w-[30%]">Item / Service</th>
+                      <th className="py-2 px-1 text-right w-[10%]">{isSrv ? "Qty/Hrs" : "Qty"}</th>
+                      <th className="py-2 px-1 text-right w-[12%]">Rate</th>
+                      <th className="py-2 px-1 text-right w-[11%]">Discount</th>
+                      {isGst && <th className="py-2 px-1 text-right w-[12%]">Taxable</th>}
+                      {isGst && <th className="py-2 px-1 text-right w-[12%]">GST</th>}
+                      <th className="py-2 px-1.5 text-right w-[13%]">Amount</th>
                     </tr>
                   </thead>
                   <tbody>
                     {items.map((it: any, idx: number) => {
                       const gstSum = Number(it.cgst_amount || 0) + Number(it.sgst_amount || 0) + Number(it.igst_amount || 0);
+                      const discVal = Number(it.discount || 0);
+                      const txVal = Number(it.taxable_amount || (Number(it.price || 0) * Number(it.qty || 1) - discVal));
                       return (
-                        <tr key={idx} className="border-b border-slate-200">
-                          <td className="py-2 px-2">{idx + 1}</td>
-                          <td className="py-2 px-2"><p className="font-bold">{it.product_name}</p>{it.item_description && <p className="text-[10px] text-slate-500">{it.item_description}</p>}{isGst && it.hsn_code && <p className="text-[10px] text-slate-500">HSN/SAC: {it.hsn_code}</p>}</td>
-                          <td className="py-2 px-2 text-right">{it.qty} {it.unit || ''}</td>
-                          <td className="py-2 px-2 text-right">₹{Number(it.price || 0).toFixed(2)}</td>
-                          <td className="py-2 px-2 text-right text-emerald-700">{Number(it.discount || 0) > 0 ? `-₹${Number(it.discount).toFixed(2)}` : "-"}</td>
-                          {isGst && <td className="py-2 px-2 text-right">₹{Number(it.taxable_amount || 0).toFixed(2)}</td>}
-                          {isGst && <td className="py-2 px-2 text-right">₹{gstSum.toFixed(2)} <span className="text-[9px] text-slate-500">({it.gst_percent || 0}%)</span></td>}
-                          <td className="py-2 px-2 text-right font-bold">₹{Number(it.line_total || 0).toFixed(2)}</td>
+                        <tr key={idx} className="border-b border-slate-200 align-top">
+                          <td className="py-2 px-1.5 break-words">
+                            <p className="font-bold text-slate-900">{idx + 1}. {it.product_name}</p>
+                            {it.item_description && <p className="text-[9px] text-slate-500">{it.item_description}</p>}
+                            {isGst && it.hsn_code && <p className="text-[9px] text-slate-500">HSN/SAC: {it.hsn_code}</p>}
+                          </td>
+                          <td className="py-2 px-1 text-right whitespace-nowrap">{it.qty} {it.unit || ""}</td>
+                          <td className="py-2 px-1 text-right whitespace-nowrap">₹{Number(it.price || 0).toFixed(2)}</td>
+                          <td className="py-2 px-1 text-right whitespace-nowrap text-emerald-700">{discVal > 0 ? `-₹${discVal.toFixed(2)}` : "-"}</td>
+                          {isGst && <td className="py-2 px-1 text-right whitespace-nowrap">₹{txVal.toFixed(2)}</td>}
+                          {isGst && <td className="py-2 px-1 text-right whitespace-nowrap">₹{gstSum.toFixed(2)} ({it.gst_percent || 0}%)</td>}
+                          <td className="py-2 px-1.5 text-right font-bold whitespace-nowrap">₹{Number(it.line_total || 0).toFixed(2)}</td>
                         </tr>
                       );
                     })}
@@ -698,6 +753,11 @@ export default function ProviderProfessionalBillingPage() {
                 <div className="text-[11px] max-w-[220px]">
                   <p className="font-bold text-slate-500 uppercase text-[9px]">Total Amount (in words):</p>
                   <p className="font-extrabold text-slate-800 italic mt-0.5">{amountToWords(previewInv.total_amount)}</p>
+                  {Number(previewInv.discount || 0) > 0 && (
+                    <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-black text-[10px]">
+                      🎉 Total Customer Savings: ₹{Number(previewInv.discount).toFixed(2)}
+                    </span>
+                  )}
                 </div>
                 <div className="w-full sm:w-64 space-y-1 text-xs">
                   <div className="flex justify-between"><span>Subtotal:</span><span>₹{Number(previewInv.subtotal || 0).toFixed(2)}</span></div>
@@ -764,7 +824,7 @@ export default function ProviderProfessionalBillingPage() {
             <div className="print:hidden grid grid-cols-2 gap-2.5">
               <button onClick={() => window.print()} className="py-3 bg-indigo-600 text-white rounded-xl font-black text-xs shadow">🖨️ Print / Save PDF</button>
               {waPhone ? (
-                <a href={`https://wa.me{waPhone}?text=${waText}`} target="_blank" className="py-3 bg-emerald-600 text-white rounded-xl font-black text-xs text-center shadow">💬 Share on WhatsApp</a>
+                <a href={`https://` + [`wa`, `me`].join(`.`) + `/91${waPhone}?text=${waText}`} target="_blank" className="py-3 bg-emerald-600 text-white rounded-xl font-black text-xs text-center shadow">💬 Share on WhatsApp</a>
               ) : (
                 <button disabled className="py-3 bg-slate-200 text-slate-500 rounded-xl font-bold text-xs">No Customer Phone</button>
               )}
