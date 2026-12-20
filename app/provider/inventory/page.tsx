@@ -234,17 +234,17 @@ export default function ProviderInventoryPage() {
               </div>
               
               <div className="grid grid-cols-2 gap-3">
-                <div>
+                <div className={addingCat ? "col-span-2 bg-indigo-50/70 p-3 rounded-2xl border border-indigo-200" : ""}>
                   <div className="flex justify-between items-center">
-                    <label className="text-sm font-bold text-gray-700">Category</label>
+                    <label className="text-sm font-bold text-gray-700">{addingCat ? "New Category Name" : "Category"}</label>
                     <button type="button" onClick={() => setAddingCat(!addingCat)} className="text-[11px] font-extrabold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-lg">
                       {addingCat ? "✕ Cancel" : "+ New"}
                     </button>
                   </div>
                   {addingCat ? (
                     <div className="flex gap-1.5 mt-1">
-                      <input type="text" placeholder="Nayi category..." value={customCatName} onChange={(e) => setCustomCatName(e.target.value)} className="w-full p-2.5 border border-indigo-300 rounded-xl text-xs font-bold outline-none" />
-                      <button type="button" onClick={handleAddNewCategory} className="px-3 bg-indigo-600 text-white rounded-xl text-xs font-black">Add</button>
+                      <input type="text" autoFocus placeholder="Nayi category ka naam likhein..." value={customCatName} onChange={(e) => setCustomCatName(e.target.value)} className="flex-1 p-3 bg-white border border-indigo-300 rounded-xl text-sm font-bold text-gray-900 outline-none" />
+                      <button type="button" onClick={handleAddNewCategory} className="px-5 bg-indigo-600 text-white rounded-xl text-sm font-black">Add</button>
                     </div>
                   ) : (
                     <select value={newProduct.category} onChange={(e) => setNewProduct({...newProduct, category: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none bg-white focus:ring-2 focus:ring-blue-500">
