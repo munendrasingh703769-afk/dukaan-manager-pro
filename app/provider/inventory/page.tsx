@@ -24,6 +24,8 @@ export default function ProviderInventoryPage() {
   
   // Modal States
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [addingCat, setAddingCat] = useState(false);
+  const [customCatName, setCustomCatName] = useState("");
   const [newProduct, setNewProduct] = useState({
     name: '', category: '', purchase_price: '', mrp: '', selling_price: '', stock: '', max_stock: '', description: '', tax_percentage: 18
   });
@@ -111,6 +113,26 @@ export default function ProviderInventoryPage() {
     }
   };
 
+  
+  const handleAddNewCategory = async () => {
+    const clean = customCatName.trim();
+    if (!clean) return alert("Category ka naam likhein");
+    const { data, error } = await supabase
+      .from("shop_categories")
+      .insert([{ name: clean, icon: "📦", is_active: true }])
+      .select()
+      .single();
+    if (!error && data) {
+      setShopCategories((prev) => [...prev, data]);
+      setNewProduct((prev) => ({ ...prev, category: data.name }));
+    } else {
+      setShopCategories((prev) => [...prev, { id: "TMP-" + Date.now(), name: clean, icon: "📦" }]);
+      setNewProduct((prev) => ({ ...prev, category: clean }));
+    }
+    setCustomCatName("");
+    setAddingCat(false);
+  };
+
   const handleAddProduct = async () => {
     const stk = Number(newProduct.stock) || 0;
     const maxStk = Number(newProduct.max_stock) || 0;
@@ -130,6 +152,7 @@ export default function ProviderInventoryPage() {
         max_stock: Number(newProduct.max_stock) || Number(newProduct.stock) || 0,
         description: newProduct.description || '',
       tax_percentage: Number(newProduct.tax_percentage),
+      gst_percent: Number(newProduct.tax_percentage),
       unit: 'pcs',
       image_url: productImages[0] || null,
       images: productImages
@@ -210,12 +233,24 @@ export default function ProviderInventoryPage() {
               
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-sm font-bold text-gray-700">Category</label>
-                  <select value={newProduct.category} onChange={e => setNewProduct({...newProduct, category: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none bg-white focus:ring-2 focus:ring-blue-500">
-                    {shopCategories.map(c => (
-                      <option key={c.id} value={c.name}>{c.icon} {c.name}</option>
-                    ))}
-                  </select>
+                  <div className="flex justify-between items-center">
+                    <label className="text-sm font-bold text-gray-700">Category</label>
+                    <button type="button" onClick={() => setAddingCat(!addingCat)} className="text-[11px] font-extrabold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-lg">
+                      {addingCat ? "✕ Cancel" : "+ New"}
+                    </button>
+                  </div>
+                  {addingCat ? (
+                    <div className="flex gap-1.5 mt-1">
+                      <input type="text" placeholder="Nayi category..." value={customCatName} onChange={(e) => setCustomCatName(e.target.value)} className="w-full p-2.5 border border-indigo-300 rounded-xl text-xs font-bold outline-none" />
+                      <button type="button" onClick={handleAddNewCategory} className="px-3 bg-indigo-600 text-white rounded-xl text-xs font-black">Add</button>
+                    </div>
+                  ) : (
+                    <select value={newProduct.category} onChange={(e) => setNewProduct({...newProduct, category: e.target.value})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none bg-white focus:ring-2 focus:ring-blue-500">
+                      {shopCategories.map(c => (
+                        <option key={c.id} value={c.name}>{c.name.toLowerCase().includes("beauty") ? "✨" : c.icon} {c.name}</option>
+                      ))}
+                    </select>
+                  )}
                 </div>
                 <div>
                   <label className="text-sm font-bold text-gray-700">Opening Stock</label>
@@ -240,13 +275,10 @@ export default function ProviderInventoryPage() {
                 </div>
                 <div>
                   <label className="text-sm font-bold text-gray-700">GST (%)</label>
-                  <select value={newProduct.tax_percentage} onChange={e => setNewProduct({...newProduct, tax_percentage: Number(e.target.value)})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none bg-white focus:ring-2 focus:ring-blue-500">
-                    <option value={0}>0%</option>
-                    <option value={5}>5%</option>
-                    <option value={12}>12%</option>
-                    <option value={18}>18%</option>
-                    <option value={28}>28%</option>
-                  </select>
+                  <input type="number" step="0.01" min="0" max="100" list="inv-gst-list" value={newProduct.tax_percentage} onChange={(e) => setNewProduct({...newProduct, tax_percentage: Number(e.target.value)})} className="w-full p-3 border border-gray-300 rounded-xl mt-1 outline-none bg-white focus:ring-2 focus:ring-blue-500" />
+                  <datalist id="inv-gst-list">
+                    {[0, 0.25, 1, 1.5, 2, 2.5, 3, 5, 12, 18, 28].map(r => <option key={r} value={r}>{r}%</option>)}
+                  </datalist>
                 </div>
               </div>
             </div>
