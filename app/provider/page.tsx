@@ -23,6 +23,15 @@ export default function ProviderDashboardHome() {
       try {
         // 1. Get Active ID
         let activeId = getCurrentBusinessId();
+      const { data: { user: authU } } = await supabase.auth.getUser();
+      if (authU) {
+        const { data: bRow } = await supabase.from("businesses").select("id").eq("owner_id", authU.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (bRow?.id) {
+          activeId = bRow.id;
+          localStorage.setItem("active_business_id", bRow.id);
+          localStorage.setItem("business_id", bRow.id);
+        }
+      }
       if (!activeId) {
         const { data: { user } } = await supabase.auth.getUser();
         if (user) {
@@ -131,6 +140,7 @@ export default function ProviderDashboardHome() {
   const bookingRevenue = completedBookings.reduce((acc, curr) => acc + Number(curr.total_amount || getServicePrice(curr.service_id) || 0), 0);
   const totalEarnings = bookingRevenue + salesRevenue;
   const totalExpenses = expenses.reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
+  const pendingDues = activeSales.reduce((acc, curr) => acc + Number(curr.due_amount || 0), 0);
   const netProfit = totalEarnings - totalExpenses;
   const recentBookings = bookings.slice(0, 5);
 
@@ -163,32 +173,54 @@ export default function ProviderDashboardHome() {
         <div className="text-6xl relative z-10 hidden md:block">📈</div>
       </div>
 
-      {/* STATS CARDS GRID */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 items-stretch">
-        <Link href="/provider/sales" className="bg-white px-3.5 py-2.5 rounded-xl shadow-sm border border-slate-200/90 border-l-4 border-l-indigo-600 flex items-center justify-between gap-2 hover:shadow-md transition">
-          <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-xl mb-3">🧾</div>
-          <p className="text-sm text-gray-500 font-semibold mb-1">Total Sales</p>
-          <h3 className="text-2xl font-bold text-indigo-700">{totalSalesCount}</h3>
+      {/* STATS CARDS GRID - Balanced 2x3 Layout */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <Link href="/provider/sales" className="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/90 border-l-4 border-l-indigo-600 flex items-center justify-between gap-2 hover:shadow-md transition">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-lg shrink-0">🧾</div>
+            <p className="text-xs text-gray-600 font-bold leading-tight">Total Sales</p>
+          </div>
+          <h3 className="text-xl font-black text-indigo-700 shrink-0">{totalSalesCount}</h3>
         </Link>
-        <Link href="/provider/bookings" className="bg-white px-3.5 py-2.5 rounded-xl shadow-sm border border-slate-200/90 border-l-4 border-l-blue-600 flex items-center justify-between gap-2 hover:shadow-md transition">
-          <div className="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl mb-3">📦</div>
-          <p className="text-sm text-gray-500 font-semibold mb-1">Total Bookings</p>
-          <h3 className="text-2xl font-bold text-gray-800">{totalBookings}</h3>
+
+        <Link href="/provider/bookings" className="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/90 border-l-4 border-l-blue-600 flex items-center justify-between gap-2 hover:shadow-md transition">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-9 h-9 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-lg shrink-0">📦</div>
+            <p className="text-xs text-gray-600 font-bold leading-tight">Total Bookings</p>
+          </div>
+          <h3 className="text-xl font-black text-gray-900 shrink-0">{totalBookings}</h3>
         </Link>
-        <Link href="/provider/bookings" className="bg-white px-3.5 py-2.5 rounded-xl shadow-sm border border-slate-200/90 border-l-4 border-l-blue-600 flex items-center justify-between gap-2 hover:shadow-md transition">
-          <div className="w-10 h-10 bg-yellow-50 text-yellow-600 rounded-xl flex items-center justify-center text-xl mb-3">⏳</div>
-          <p className="text-sm text-gray-500 font-semibold mb-1">Pending Jobs</p>
-          <h3 className="text-2xl font-bold text-gray-800">{pendingBookings}</h3>
+
+        <Link href="/provider/bookings" className="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/90 border-l-4 border-l-amber-500 flex items-center justify-between gap-2 hover:shadow-md transition">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-9 h-9 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center text-lg shrink-0">⏳</div>
+            <p className="text-xs text-gray-600 font-bold leading-tight">Pending Jobs</p>
+          </div>
+          <h3 className="text-xl font-black text-gray-900 shrink-0">{pendingBookings}</h3>
         </Link>
-        <Link href="/provider/quotations" className="bg-white px-3.5 py-2.5 rounded-xl shadow-sm border border-slate-200/90 border-l-4 border-l-blue-600 flex items-center justify-between gap-2 hover:shadow-md transition">
-          <div className="w-10 h-10 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center text-xl mb-3">📄</div>
-          <p className="text-sm text-gray-500 font-semibold mb-1">New Quotes</p>
-          <h3 className="text-2xl font-bold text-gray-800">{pendingQuotes}</h3>
+
+        <Link href="/provider/quotations" className="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/90 border-l-4 border-l-orange-500 flex items-center justify-between gap-2 hover:shadow-md transition">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-9 h-9 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center text-lg shrink-0">📄</div>
+            <p className="text-xs text-gray-600 font-bold leading-tight">New Quotes</p>
+          </div>
+          <h3 className="text-xl font-black text-gray-900 shrink-0">{pendingQuotes}</h3>
         </Link>
-        <Link href="/provider/earnings" className="bg-white px-3.5 py-2.5 rounded-xl shadow-sm border border-slate-200/90 border-l-4 border-l-blue-600 flex items-center justify-between gap-2 hover:shadow-md transition">
-          <div className="w-10 h-10 bg-green-50 text-green-600 rounded-xl flex items-center justify-center text-xl mb-3">💰</div>
-          <p className="text-sm text-gray-500 font-semibold mb-1">Total Earnings</p>
-          <h3 className="text-2xl font-bold text-green-600">₹{totalEarnings}</h3>
+
+        <Link href="/provider/earnings" className="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/90 border-l-4 border-l-emerald-600 flex items-center justify-between gap-2 hover:shadow-md transition">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-9 h-9 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-lg shrink-0">💰</div>
+            <p className="text-xs text-gray-600 font-bold leading-tight">Total Earnings</p>
+          </div>
+          <h3 className="text-lg font-black text-emerald-600 shrink-0">₹{totalEarnings.toLocaleString("en-IN")}</h3>
+        </Link>
+
+        <Link href="/provider/sales" className="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200/90 border-l-4 border-l-rose-500 flex items-center justify-between gap-2 hover:shadow-md transition">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-9 h-9 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center text-lg shrink-0">🧾</div>
+            <p className="text-xs text-gray-600 font-bold leading-tight">Pending Dues</p>
+          </div>
+          <h3 className="text-lg font-black text-rose-600 shrink-0">₹{pendingDues.toLocaleString("en-IN")}</h3>
         </Link>
       </div>
 
