@@ -16,6 +16,7 @@ export default function ProviderDashboardHome() {
   const [quotations, setQuotations] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [expenses, setExpenses] = useState<any[]>([]);
+  const [sales, setSales] = useState<any[]>([]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -124,8 +125,12 @@ export default function ProviderDashboardHome() {
   const pendingBookings = bookings.filter(b => b.status === 'pending').length;
   const pendingQuotes = quotations.filter(q => q.status === 'pending').length;
   const completedBookings = bookings.filter(b => b.status === 'completed');
-  const totalEarnings = completedBookings.reduce((acc, curr) => acc + getServicePrice(curr.service_id), 0);
-  const totalExpenses = expenses.reduce((acc, curr) => acc + curr.amount, 0);
+  const activeSales = sales.filter((s) => s.status !== 'cancelled' && s.status !== 'draft');
+  const totalSalesCount = activeSales.length;
+  const salesRevenue = activeSales.reduce((acc, curr) => acc + Number(curr.paid_amount ?? curr.total_amount ?? 0), 0);
+  const bookingRevenue = completedBookings.reduce((acc, curr) => acc + Number(curr.total_amount || getServicePrice(curr.service_id) || 0), 0);
+  const totalEarnings = bookingRevenue + salesRevenue;
+  const totalExpenses = expenses.reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
   const netProfit = totalEarnings - totalExpenses;
   const recentBookings = bookings.slice(0, 5);
 
@@ -159,7 +164,12 @@ export default function ProviderDashboardHome() {
       </div>
 
       {/* STATS CARDS GRID */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 items-stretch">
+        <Link href="/provider/sales" className="bg-white px-3.5 py-2.5 rounded-xl shadow-sm border border-slate-200/90 border-l-4 border-l-indigo-600 flex items-center justify-between gap-2 hover:shadow-md transition">
+          <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-xl mb-3">🧾</div>
+          <p className="text-sm text-gray-500 font-semibold mb-1">Total Sales</p>
+          <h3 className="text-2xl font-bold text-indigo-700">{totalSalesCount}</h3>
+        </Link>
         <Link href="/provider/bookings" className="bg-white px-3.5 py-2.5 rounded-xl shadow-sm border border-slate-200/90 border-l-4 border-l-blue-600 flex items-center justify-between gap-2 hover:shadow-md transition">
           <div className="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-xl mb-3">📦</div>
           <p className="text-sm text-gray-500 font-semibold mb-1">Total Bookings</p>
