@@ -260,6 +260,19 @@ export default function ProviderProfessionalBillingPage() {
       }));
       const { data: insertedItems } = await supabase.from('sale_items').insert(itemRows).select();
 
+      if (mode === 'finalized') {
+        for (const it of totals.computedItems) {
+          if (it.product_id) {
+            const prod = products.find((p) => p.id === it.product_id);
+            if (prod) {
+              const curStk = Number(prod.stock ?? prod.stock_qty ?? 0);
+              const nextStk = Math.max(0, curStk - Number(it.qty || 0));
+              await supabase.from('products').update({ stock: nextStk, stock_qty: nextStk }).eq('id', it.product_id);
+            }
+          }
+        }
+      }
+
       await loadAll();
       resetForm();
       if (mode === 'finalized') {
@@ -298,6 +311,18 @@ export default function ProviderProfessionalBillingPage() {
     const reason = prompt(`Invoice ${sale.invoice_no} cancel karne ka karan likhein:`);
     if (!reason || !reason.trim()) return;
     await supabase.from('sales').update({ status: 'cancelled', cancel_reason: reason.trim() }).eq('id', sale.id);
+    if (sale.status === 'finalized' || !sale.status) {
+      for (const it of (sale.sale_items || [])) {
+        if (it.product_id) {
+          const prod = products.find((p) => p.id === it.product_id);
+          if (prod) {
+            const curStk = Number(prod.stock ?? prod.stock_qty ?? 0);
+            const nextStk = curStk + Number(it.qty || 0);
+            await supabase.from('products').update({ stock: nextStk, stock_qty: nextStk }).eq('id', it.product_id);
+          }
+        }
+      }
+    }
     await loadAll();
     if (previewInv?.id === sale.id) setPreviewInv({ ...previewInv, status: 'cancelled', cancel_reason: reason.trim() });
     alert(`Invoice ${sale.invoice_no} cancelled record save ho gaya.`);
