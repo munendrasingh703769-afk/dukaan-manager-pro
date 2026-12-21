@@ -633,7 +633,7 @@ export default function ProviderProfessionalBillingPage() {
                   <div>
                     <h2 className="text-lg font-black uppercase">{biz?.name || 'Business Name'}</h2>
                     <p className="text-[11px] text-slate-600">{(() => { const base = biz?.billing_address || biz?.address || ""; const rest = [biz?.city, biz?.state].filter((x) => x && !base.toLowerCase().includes(x.toLowerCase())); return [base, ...rest, biz?.pincode].filter(Boolean).join(", "); })()}</p>
-                    <p className="text-[11px] font-bold">📞 {biz?.phone || '-'} {biz?.email ? `| ✉️ ${biz.email}` : ''}</p>
+                    <p className="text-[11px] font-bold">📞 {biz?.phone || '-'} {biz?.email && <span className="inline-block">| ✉️ {biz.email}</span>}</p>
                     {isGst && biz?.gst_number && <p className="text-[11px] font-extrabold">GSTIN: {biz.gst_number} {biz?.pan_number ? `| PAN: ${biz.pan_number}` : ''}</p>}
                   </div>
                 </div>
@@ -641,6 +641,7 @@ export default function ProviderProfessionalBillingPage() {
                   <span className="px-2.5 py-1 bg-slate-900 text-white text-[10px] font-black rounded uppercase">{isGst ? 'TAX INVOICE' : isSrv ? 'SERVICE INVOICE' : 'BILL OF SUPPLY'}</span>
                   <p className="text-xs font-black mt-1.5">#{previewInv.invoice_no}</p>
                   <p className="text-[11px] text-slate-600">Date: {new Date(previewInv.sale_date).toLocaleDateString("en-IN")}</p>
+                  {isGst && previewInv.place_of_supply && <p className="text-[10px] font-bold text-slate-600">POS: {previewInv.place_of_supply}</p>}
                 </div>
               </div>
 
@@ -649,6 +650,7 @@ export default function ProviderProfessionalBillingPage() {
                   <p className="text-[10px] font-extrabold text-slate-400 uppercase">Bill To:</p>
                   <p className="font-black">{previewInv.customer_name}</p>
                   {previewInv.customer_phone && <p className="text-[11px]">📞 {previewInv.customer_phone}</p>}
+                  {previewInv.customer_email && <p className="text-[11px] text-slate-600 break-all">✉️ {previewInv.customer_email}</p>}
                   {previewInv.customer_address && <p className="text-[11px] text-slate-600">{previewInv.customer_address}</p>}
                   {previewInv.customer_gstin && <p className="text-[11px] font-bold">GSTIN: {previewInv.customer_gstin}</p>}
                 </div>
@@ -806,7 +808,7 @@ export default function ProviderProfessionalBillingPage() {
                 </div>
 
                 <div className="text-right">
-                  <p className="font-bold text-slate-700">For {biz?.name || 'Partner'}</p>
+                  <p className="font-bold text-slate-700 uppercase">For {biz?.name || 'Partner'}</p>
                   {biz?.signature_url ? (
                     <img src={biz.signature_url} alt="Signature" className="h-12 ml-auto my-1 object-contain" />
                   ) : <div className="h-8" />}
