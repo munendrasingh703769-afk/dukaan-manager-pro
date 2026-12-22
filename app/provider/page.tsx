@@ -90,6 +90,15 @@ export default function ProviderDashboardHome() {
           .eq('business_id', activeId);
         if (expData) setExpenses(expData);
 
+      // 6. Fetch Sales
+      const { data: salesData, error: salesErr } = await supabase
+        .from("sales")
+        .select("*")
+        .eq("business_id", activeId)
+        .order("created_at", { ascending: false });
+      if (salesErr) console.error("Sales error:", salesErr.message);
+      if (salesData) setSales(salesData);
+
       } catch (err: any) {
         // Agar koi bhi error aaya, toh screen par dikhao
         setErrorMsg(err.message || "Ek unknown error aaya hai.");
@@ -134,7 +143,7 @@ export default function ProviderDashboardHome() {
   const pendingBookings = bookings.filter(b => b.status === 'pending').length;
   const pendingQuotes = quotations.filter(q => q.status === 'pending').length;
   const completedBookings = bookings.filter(b => b.status === 'completed');
-  const activeSales = sales.filter((s) => s.status !== 'cancelled' && s.status !== 'draft');
+  const activeSales = sales.filter((s) => (s.status || "").toLowerCase() !== "cancelled" && (s.status || "").toLowerCase() !== "draft");
   const totalSalesCount = activeSales.length;
   const salesRevenue = activeSales.reduce((acc, curr) => acc + Number(curr.paid_amount ?? curr.total_amount ?? 0), 0);
   const bookingRevenue = completedBookings.reduce((acc, curr) => acc + Number(curr.total_amount || getServicePrice(curr.service_id) || 0), 0);
