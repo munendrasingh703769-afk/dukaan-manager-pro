@@ -304,7 +304,7 @@ function ServicesHubContent() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24">
+    <div className="min-h-screen bg-gradient-to-b from-indigo-100/70 via-slate-100 to-amber-50/60 pb-24">
       <header className="sticky top-0 z-20 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-4 pb-5 rounded-b-3xl shadow-xl space-y-3">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -351,7 +351,7 @@ function ServicesHubContent() {
             const liveAvg = liveRevs.length > 0 ? (liveRevs.reduce((acc: number, r: any) => acc + Number(r.rating || 5), 0) / liveRevs.length).toFixed(1) : null;
 
             return (
-              <div key={srv.id} className="bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md p-3.5 transition">
+              <div key={srv.id} className="bg-gradient-to-br from-white via-indigo-50/60 to-amber-50/50 rounded-2xl border border-indigo-200/80 border-l-4 border-l-indigo-600 shadow-md hover:shadow-lg p-3.5 transition">
                     <div className="flex justify-between items-start gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap mb-1">
@@ -366,7 +366,7 @@ function ServicesHubContent() {
                         </div>
                         <h2 className="text-base font-black text-slate-900 leading-snug truncate">{srv.name}</h2>
                         {b && <p className="text-xs font-bold text-slate-600 mt-0.5 truncate">{b.shop_name || b.name || b.owner_profile?.full_name}</p>}
-                        <div className="flex items-baseline gap-2 mt-2">
+                        <div className="inline-flex items-baseline gap-2 mt-2 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-lg">
                           <span className="text-base font-black text-emerald-700">
                             {srv.pricing_type === "Inspection Required" && Number(srv.price) === 0 ? "On Inspection" : `₹${srv.price}`}
                           </span>
@@ -382,7 +382,7 @@ function ServicesHubContent() {
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-slate-100">
-                      <button onClick={() => setDetailItem(srv)} className="py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-800 transition">
+                      <button onClick={() => setDetailItem(srv)} className="py-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl text-xs font-extrabold text-indigo-900 transition">
                         View Details
                       </button>
                       <button onClick={() => openActionModal(srv, "book")} className="py-2 bg-gradient-to-r from-slate-900 to-indigo-950 text-amber-400 rounded-xl text-xs font-extrabold shadow-sm active:scale-95 transition">
