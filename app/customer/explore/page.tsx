@@ -305,31 +305,31 @@ function ServicesHubContent() {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
-      <header className="sticky top-0 z-20 bg-white border-b p-3 shadow-sm space-y-2.5">
+      <header className="sticky top-0 z-20 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-4 pb-5 rounded-b-3xl shadow-xl space-y-3">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
             {selectedCat ? (
-              <button onClick={() => setSelectedCat("")} className="px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-extrabold text-slate-800">← सभी सेवाएं</button>
+              <button onClick={() => setSelectedCat("")} className="px-3 py-1.5 bg-white/10 border border-white/15 rounded-xl text-xs font-extrabold text-white">← सभी सेवाएं</button>
             ) : (
-              <Link href="/customer" className="px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-extrabold text-slate-800">← Home</Link>
+              <Link href="/customer" className="px-3 py-1.5 bg-white/10 border border-white/15 rounded-xl text-xs font-extrabold text-white">← Home</Link>
             )}
-            <h1 className="text-base font-black text-slate-900">
+            <h1 className="text-base font-extrabold text-amber-400 tracking-tight">
               {categories.find((c) => c.id === selectedCat)?.name || selectedCat || "All Services"}
             </h1>
           </div>
-          <Link href="/customer/bookings" className="text-xs font-extrabold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl">My Bookings</Link>
+          <Link href="/customer/bookings" className="text-xs font-extrabold bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 px-3.5 py-1.5 rounded-xl shadow">My Bookings</Link>
         </div>
 
         <div className="max-w-3xl mx-auto">
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="🔍 प्लंबर, कारपेंटर, AC या सर्विस खोजें..." className="w-full p-2.5 border rounded-xl text-xs bg-slate-50" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="🔍 प्लंबर, कारपेंटर, AC या सर्विस खोजें..." className="w-full px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white text-slate-900 placeholder-slate-400 shadow-inner outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
 
         <div className="max-w-3xl mx-auto flex gap-1.5 overflow-x-auto pb-1">
-          <button onClick={() => setSelectedCat("")} className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${!selectedCat ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700"}`}>
+          <button onClick={() => setSelectedCat("")} className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${!selectedCat ? "bg-amber-400 text-slate-950" : "bg-white/10 text-slate-200 border border-white/10"}`}>
             All ({services.length})
           </button>
           {categories.map((c) => (
-            <button key={c.id} onClick={() => setSelectedCat(c.id)} className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${selectedCat === c.id ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700"}`}>
+            <button key={c.id} onClick={() => setSelectedCat(c.id)} className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold ${selectedCat === c.id ? "bg-amber-400 text-slate-950" : "bg-white/10 text-slate-200 border border-white/10"}`}>
               {c.image_url && <img src={c.image_url} alt="" className="w-4 h-4 rounded-full object-cover inline mr-1.5" />}{c.name}
             </button>
           ))}
@@ -342,7 +342,7 @@ function ServicesHubContent() {
         ) : filtered.length === 0 ? (
           <div className="bg-white p-8 rounded-2xl border text-center space-y-3">
             <p className="text-sm font-extrabold text-slate-700">इस फिल्टर में अभी कोई सर्विस उपलब्ध नहीं है</p>
-            <button onClick={() => { setSelectedCat(""); setSearch(""); }} className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-extrabold">सभी सेवाएं देखें ({services.length})</button>
+            <button onClick={() => { setSelectedCat(""); setSearch(""); }} className="px-4 py-2 bg-amber-400 text-slate-950 rounded-xl text-xs font-extrabold">सभी सेवाएं देखें ({services.length})</button>
           </div>
         ) : (
           filtered.map((srv) => {
@@ -353,7 +353,7 @@ function ServicesHubContent() {
             return (
               <div key={srv.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div className="relative h-40 w-full bg-slate-100 overflow-hidden flex items-center justify-center">
-                  <img src={getSmartCategoryVisual(srv.name || srv.service_categories?.name || "Service", srv.image_url || srv.service_categories?.image_url).imageUrl} alt={srv.name} loading="lazy" className="w-full h-full object-cover" />
+                  <img src={getSmartCategoryVisual(srv.name || srv.service_categories?.name || "Service", srv.image_url).imageUrl} alt={srv.name} loading="lazy" className="w-full h-full object-cover" />
                   <span className="absolute top-3 left-3 text-[10px] font-extrabold bg-white/95 text-blue-700 px-2.5 py-1 rounded-lg shadow-sm">
                     {srv.service_categories?.name || "Service"} {srv.is_24x7 ? "• 24/7" : ""}
                   </span>
@@ -387,7 +387,7 @@ function ServicesHubContent() {
                     <button onClick={() => setDetailItem(srv)} className="py-2.5 bg-slate-100 text-slate-800 rounded-xl text-xs font-extrabold border border-slate-200">
                       👁️ View Details
                     </button>
-                    <button onClick={() => openActionModal(srv, "book")} className="py-2.5 bg-blue-600 text-white rounded-xl text-xs font-extrabold shadow-sm">
+                    <button onClick={() => openActionModal(srv, "book")} className="py-2.5 bg-gradient-to-r from-slate-900 to-indigo-950 text-amber-400 rounded-xl text-xs font-extrabold shadow-md">
                       Book Now
                     </button>
                   </div>
@@ -462,7 +462,7 @@ function ServicesHubContent() {
                 <button onClick={() => openActionModal(detailItem, "quote")} className="py-3 bg-amber-500 text-slate-900 rounded-xl text-xs font-black shadow-sm">
                   💬 Request Quote
                 </button>
-                <button onClick={() => openActionModal(detailItem, "book")} className="py-3 bg-blue-600 text-white rounded-xl text-xs font-black shadow-sm">
+                <button onClick={() => openActionModal(detailItem, "book")} className="py-3 bg-amber-400 text-slate-950 rounded-xl text-xs font-black shadow-sm">
                   Book Now
                 </button>
               </div>
@@ -505,7 +505,7 @@ function ServicesHubContent() {
                   <button
                     disabled={buyingPlanId === pl.id}
                     onClick={() => handleBuyCustomerPlan(pl)}
-                    className="px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-extrabold shrink-0"
+                    className="px-3 py-1.5 bg-amber-400 text-slate-950 rounded-xl text-xs font-extrabold shrink-0"
                   >
                     {buyingPlanId === pl.id ? "..." : "Select"}
                   </button>
