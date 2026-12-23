@@ -1,12 +1,19 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getCurrentBusinessId } from "@/lib/business";
 
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+
 export default function GlobalNotifications({ role }: { role: "customer" | "provider" }) {
   const [popup, setPopup] = useState<{ title: string; message: string; time: string } | null>(null);
-  const [perm, setPerm] = useState<string>("granted");
-  const audioUnlocked = useRef(false);
 
   const playAlertSound = () => {
     try {
@@ -31,145 +38,146 @@ export default function GlobalNotifications({ role }: { role: "customer" | "prov
     } catch {}
   };
 
-  const triggerAlert = (title: string, message: string) => {
+  const showForegroundAlert = (title: string, message: string, url = "/") => {
     playAlertSound();
     const nowTime = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
     setPopup({ title, message, time: nowTime });
-    setTimeout(() => setPopup(null), 9000);
+    setTimeout(() => setPopup(null), 8000);
 
-    if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.ready.then((reg) => {
-          reg.showNotification(title, {
-            body: message,
-            icon: "/icon-512.png",
-            badge: "/icon-512.png",
-            vibrate: [300, 100, 300],
-            requireInteraction: true,
-          } as any);
-        }).catch(() => {
-          try { new Notification(title, { body: message, icon: "/icon-512.png" }); } catch {}
-        });
-      } else {
-        try { new Notification(title, { body: message, icon: "/icon-512.png" }); } catch {}
-      }
+    if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.ready.then((reg) => {
+        reg.showNotification(title, {
+          body: message,
+          icon: "/icon-512.png",
+          badge: "/icon-512.png",
+          vibrate:,
+          data: { url },
+          requireInteraction: true,
+        } as any);
+      }).catch(() => {});
     }
   };
 
-  const enableAlerts = async () => {
-    playAlertSound();
-    if (typeof window !== "undefined" && "Notification" in window) {
-      const res = await Notification.requestPermission();
-      setPerm(res);
-      if (res === "granted") {
-        triggerAlert("🔔 VyapaarSetu Alerts Chalu!", "Ab har update aur nayi listing ka notification sound ke sath milega.");
-      }
-    }
-  };
   useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setPerm(Notification.permission);
-    }
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    }
-
-    const unlock = () => {
-      if (!audioUnlocked.current) {
-        audioUnlocked.current = true;
-        try {
-          const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-          if (AudioCtx) { const c = new AudioCtx(); c.resume(); }
-        } catch {}
-      }
-    };
-    window.addEventListener("touchstart", unlock, { once: true });
-    window.addEventListener("click", unlock, { once: true });
-
     const supabase = createClient();
     let channel: any;
 
-    const setup = async () => {
+    const initPushAndRealtime = async () => {
       const { data: authData } = await supabase.auth.getUser();
       const uid = authData?.user?.id || "";
-      const bizId = role === "provider" ? getCurrentBusinessId() : "";
+      const bizId = role === "provider" ? getCurrentBusinessId() : null;
 
-      channel = supabase.channel(`global-alerts-${role}-${Date.now()}`);
+      // 1. Auto Register Phone for Background Web Push (Flipkart style)
+      if (typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && uid) {
+        try {
+          const reg = await navigator.serviceWorker.register("/sw.js");
+          let perm = Notification.permission;
+          if (perm === "default") perm = await Notification.requestPermission();
+          if (perm === "granted" && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) {
+            let sub = await reg.pushManager.getSubscription();
+            if (!sub) {
+              sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: urlBase64ToUint8Array(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY),
+              });
+            }
+            const subJson = sub.toJSON();
+            if (subJson.endpoint && subJson.keys?.p256dh && subJson.keys?.auth) {
+              await supabase.from("push_subscriptions").upsert(
+                {
+                  user_id: uid,
+                  business_id: bizId || null,
+                  role,
+                  endpoint: subJson.endpoint,
+                  p256dh: subJson.keys.p256dh,
+                  auth: subJson.keys.auth,
+                },
+                { onConflict: "endpoint" }
+              );
+            }
+          }
+        } catch {}
+      }
 
-      // 1. Nayi Service Listing (Sabke liye)
+      // 2. Realtime Listeners + Background Push Trigger
+      channel = supabase.channel(`vyapaar-push-${role}-${Date.now()}`);
+
       channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "services" }, (p: any) => {
         const s = p.new;
-        if (s) triggerAlert("🆕 Naya Kaam / Service List Hua!", `${s.name || s.title || "Nayi Service"} ab VyapaarSetu par available hai.`);
+        if (!s) return;
+        const t = "🆕 Naya Kaam / Service List Hua!";
+        const m = `${s.name || s.title || "Nayi Service"} ab VyapaarSetu par available hai.`;
+        if (role === "customer") showForegroundAlert(t, m, "/customer");
+        if (role === "provider" && bizId && s.business_id === bizId) {
+          fetch("/api/push/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: t, message: m, url: "/customer", targetRole: "customer" }) }).catch(() => {});
+        }
       });
 
-      // 2. Naya Product / Samaan Listing (Sabke liye)
       channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "products" }, (p: any) => {
         const pr = p.new;
-        if (pr) triggerAlert("🛍️ Naya Product List Hua!", `${pr.name || pr.title || "Naya Samaan"} ₹${pr.price || ""} me available hai.`);
+        if (!pr) return;
+        const t = "🛍️ Naya Product List Hua!";
+        const m = `${pr.name || pr.title || "Naya Samaan"} ₹${pr.price || ""} me available hai.`;
+        if (role === "customer") showForegroundAlert(t, m, "/customer/shop");
+        if (role === "provider" && bizId && pr.business_id === bizId) {
+          fetch("/api/push/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: t, message: m, url: "/customer/shop", targetRole: "customer" }) }).catch(() => {});
+        }
       });
 
-      // 3. Service Bookings (Nayi booking ya status update)
       channel.on("postgres_changes", { event: "*", schema: "public", table: "service_bookings" }, (p: any) => {
         const b = p.new;
         if (!b) return;
         if (role === "provider" && bizId && (b.business_id === bizId || b.provider_business_id === bizId)) {
-          if (p.eventType === "INSERT") triggerAlert("🔔 Nayi Service Booking!", `${b.customer_name || "Customer"} ne ${b.service_name || "service"} book ki hai.`);
-          else if (p.eventType === "UPDATE") triggerAlert("🔄 Booking Status Update!", `${b.service_name || "Booking"} ka status ab '${b.status}' hai.`);
+          if (p.eventType === "INSERT") showForegroundAlert("🔔 Nayi Service Booking!", `${b.customer_name || "Customer"} ne ${b.service_name || "service"} book ki hai.`, "/provider/bookings");
+          else if (p.eventType === "UPDATE") showForegroundAlert("🔄 Booking Status Update!", `${b.service_name || "Booking"} ka status ab '${b.status}' hai.`, "/provider/bookings");
         }
-        if (role === "customer" && uid && b.customer_id === uid && p.eventType === "UPDATE") {
-          triggerAlert("🔔 Aapki Booking Update!", `${b.service_name || "Service"} ka status ab '${b.status}' ho gaya hai.`);
+        if (role === "customer" && uid && b.customer_id === uid) {
+          if (p.eventType === "INSERT") {
+            fetch("/api/push/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: "🔔 Nayi Service Booking!", message: `${b.customer_name || "Customer"} ne ${b.service_name || "service"} book ki hai.`, url: "/provider/bookings", targetRole: "provider", targetBusinessId: b.business_id || b.provider_business_id }) }).catch(() => {});
+          } else if (p.eventType === "UPDATE") {
+            showForegroundAlert("🔔 Aapki Booking Update!", `${b.service_name || "Service"} ka status ab '${b.status}' ho gaya hai.`, "/customer/bookings");
+          }
         }
       });
 
-      // 4. Orders (Naya order ya status update)
       channel.on("postgres_changes", { event: "*", schema: "public", table: "orders" }, (p: any) => {
         const o = p.new;
         if (!o) return;
         if (role === "provider" && bizId && o.business_id === bizId) {
-          triggerAlert(p.eventType === "INSERT" ? "🛒 Naya Order Aaya!" : "📦 Order Status Update!", `Order #${String(o.id).slice(0, 6)} - Status: ${o.status || "Updated"}`);
+          showForegroundAlert(p.eventType === "INSERT" ? "🛒 Naya Order Aaya!" : "📦 Order Status Update!", `Order #${String(o.id).slice(0, 6)} - Status: ${o.status || "Updated"}`, "/provider/orders");
         }
         if (role === "customer" && uid && o.customer_id === uid && p.eventType === "UPDATE") {
-          triggerAlert("📦 Aapka Order Update!", `Aapke order ka status ab '${o.status}' ho gaya hai.`);
+          showForegroundAlert("📦 Aapka Order Update!", `Aapke order ka status ab '${o.status}' ho gaya hai.`, "/customer/orders");
         }
       });
 
-      // 5. Notifications Table (Har custom update ke liye)
       channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications" }, (p: any) => {
         const n = p.new;
         if (!n) return;
         if ((role === "provider" && bizId && n.business_id === bizId) || (role === "customer" && uid && n.customer_id === uid)) {
-          triggerAlert(n.title || "🔔 Naya Update", n.message || "Aapke liye ek naya notification aaya hai.");
+          showForegroundAlert(n.title || "🔔 Naya Update", n.message || "Aapke liye ek naya notification aaya hai.", "/");
         }
       });
 
       channel.subscribe();
     };
 
-    setup();
+    initPushAndRealtime();
     return () => { if (channel) supabase.removeChannel(channel); };
   }, [role]);
 
+  if (!popup) return null;
+
   return (
-    <>
-      {perm !== "granted" && (
-        <div className="fixed bottom-20 right-4 z-[9998]">
-          <button onClick={enableAlerts} className="bg-blue-600 text-white text-xs font-bold px-3.5 py-2 rounded-full shadow-lg flex items-center gap-1.5 animate-bounce">
-            🔔 Sound & Phone Alerts On Karein
-          </button>
+    <div className="fixed top-3 left-1/2 -translate-x-1/2 w-[92%] max-w-md z-[9999] bg-slate-900 text-white p-4 rounded-2xl shadow-2xl border border-blue-500/40 flex items-start justify-between gap-3">
+      <div>
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-extrabold text-amber-400">{popup.title}</span>
+          <span className="text-[10px] text-slate-400">{popup.time}</span>
         </div>
-      )}
-      {popup && (
-        <div className="fixed top-3 left-1/2 -translate-x-1/2 w-[92%] max-w-md z-[9999] bg-slate-900 text-white p-4 rounded-2xl shadow-2xl border border-blue-500/40 flex items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-extrabold text-amber-400">{popup.title}</span>
-              <span className="text-[10px] text-slate-400">{popup.time}</span>
-            </div>
-            <p className="text-xs text-slate-200 mt-1">{popup.message}</p>
-          </div>
-          <button onClick={() => setPopup(null)} className="text-slate-400 hover:text-white text-sm font-bold px-1.5">✕</button>
-        </div>
-      )}
-    </>
+        <p className="text-xs text-slate-200 mt-1">{popup.message}</p>
+      </div>
+      <button onClick={() => setPopup(null)} className="text-slate-400 hover:text-white text-sm font-bold px-1.5">✕</button>
+    </div>
   );
 }
