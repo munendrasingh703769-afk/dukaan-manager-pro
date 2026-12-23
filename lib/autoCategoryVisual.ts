@@ -177,6 +177,21 @@ const THEMES: VisualTheme[] = [
       <circle cx="148" cy="134" r="16" fill="#0f172a" stroke="#ffffff" stroke-width="4"/>
     `,
   },
+  {
+    keys: ["repair", "service", "fix", "maintenance", "install", "mechanic", "technician"],
+    gradient: "from-indigo-600 to-slate-900",
+    c1: "#4f46e5",
+    c2: "#0f172a",
+    accent: "#fbbf24",
+    badge: "REPAIR PRO",
+    render3D: (u) => `
+      <circle cx="100" cy="92" r="52" fill="url(#g_${u})" stroke="#ffffff" stroke-width="3"/>
+      <path d="M76 70 L124 118 M124 70 L76 118" stroke="#fbbf24" stroke-width="11" stroke-linecap="round"/>
+      <circle cx="76" cy="70" r="11" fill="#ffffff"/>
+      <circle cx="124" cy="118" r="11" fill="#ffffff"/>
+      <circle cx="100" cy="94" r="9" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+    `,
+  },
 ];
 const FALLBACK_PALETTES = [
   { c1: "#3b82f6", c2: "#1e1b4b", accent: "#93c5fd", gradient: "from-blue-500 to-indigo-800" },
