@@ -70,7 +70,7 @@ export default function GlobalNotifications({ role }: { role: "customer" | "prov
       // 1. Auto Register Phone for Background Web Push (Flipkart style)
       if (typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && uid) {
         try {
-          const reg = await navigator.serviceWorker.register("/sw.js");
+          const reg = await navigator.serviceWorker.register("/sw.js?v=2", { updateViaCache: "none" }).then(r => r.update());
           let perm = Notification.permission;
           if (perm === "default") perm = await Notification.requestPermission();
           if (perm === "granted" && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) {
