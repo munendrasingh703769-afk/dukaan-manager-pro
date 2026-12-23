@@ -126,7 +126,7 @@ export default function ProviderTeamPage() {
     const cleanPhone = (w.phone || '').replace(/\D/g, '');
     const phoneWithCode = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
     const msg = encodeURIComponent(`Namaste ${w.name}, VyapaarSetu par hamari team join karne ke liye is link par click karke login/signup karein:\n${url}`);
-    window.open(`https://wa.me{phoneWithCode}?text=${msg}`, '_blank');
+    window.open(`https://wa.me${phoneWithCode}?text=${msg}`, '_blank');
   };
 
   if (loading) return <div className="text-center py-20 font-bold text-blue-600">Loading Team...</div>;
