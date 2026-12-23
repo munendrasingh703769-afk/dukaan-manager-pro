@@ -213,7 +213,7 @@ export function generateAutoCategoryImageUrl(name: string): string {
       <text x="100" y="114" text-anchor="middle" font-size="44" font-weight="900" fill="#ffffff" font-family="sans-serif">${initials}</text>
     `;
 
-  const svg = `<svg xmlns="http://w3.org" viewBox="0 0 200 200" width="200" height="200">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
     <defs>
       <linearGradient id="bg_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stop-color="${c1}" stop-opacity="0.22"/>
