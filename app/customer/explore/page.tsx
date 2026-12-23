@@ -403,6 +403,39 @@ function ServicesHubContent() {
 
         {bookingItem && (
           <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+            <form onSubmit={handleBookOrQuote} className="bg-white rounded-2xl p-4 w-full max-w-md space-y-3 shadow-2xl">
+            <div className="flex justify-between items-center border-b pb-2">
+              <h3 className="font-black text-sm text-slate-900">
+                {bookingMode === "quote" ? `💬 Request Quote: ${bookingItem.name}` : `Book: ${bookingItem.name} (₹${bookingItem.price})`}
+              </h3>
+              <button type="button" onClick={() => setBookingItem(null)} className="text-slate-400 font-bold">✕</button>
+            </div>
+            <input placeholder="आपका नाम *" value={custName} onChange={(e) => setCustName(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs" required />
+            <input placeholder="आपका मोबाइल नंबर *" value={custPhone} onChange={(e) => setCustPhone(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs" required />
+            <input placeholder="आपका पूरा पता (House / Area / Pincode) *" value={custAddress} onChange={(e) => setCustAddress(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs" required />
+            {bookingMode === "book" && (
+              <div className="grid grid-cols-2 gap-2">
+                <input type="date" min={new Date().toISOString().split("T")[0]} value={bookDate} onChange={async (e) => {
+                    const d = e.target.value;
+                    setBookDate(d);
+                    const b = await loadBookedSlots(bookingItem?.business_id, d);
+                    const f = getAvailableSlots(bookingItem, d, b);
+                    setBookTime(f[0] || "");
+                  }} className="p-2.5 border rounded-xl text-xs" />
+                  {(() => {
+                    const freeSlots = getAvailableSlots(bookingItem, bookDate, bookedSlots);
+                    return freeSlots.length > 0 ? (
+                      <select value={bookTime} onChange={(e) => setBookTime(e.target.value)} className="p-2.5 border rounded-xl text-xs bg-white font-bold text-slate-800">
+                        {freeSlots.map((slot) => <option key={slot} value={slot}>{slot}</option>)}
+                      </select>
+                    ) : (
+                      <div className="p-2.5 border border-rose-200 bg-rose-50 rounded-xl text-[11px] font-bold text-rose-700 flex items-center">
+                        Is date par koi khali slot nahi
+                      </div>
+                    );
+                  })()}
+              </div>
+            )}
 
 
         <textarea placeholder={bookingMode === "quote" ? "अपनी ज़रूरत लिखें ताकि सही रेट मिल सके..." : "काम का विवरण (Optional)"} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs" rows={2} />
