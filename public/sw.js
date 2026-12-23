@@ -17,7 +17,7 @@ self.addEventListener("push", (event) => {
       body: data.body || "Aapke liye naya update aaya hai!",
       icon: "/icon-512.png",
       badge: "/icon-512.png",
-      vibrate:,
+      vibrate: [300, 100, 300],
       data: { url: data.url || "/" },
       requireInteraction: true,
     })
