@@ -11,6 +11,7 @@ type Plan = {
   price: number;
   duration_days: number;
   max_workers: number;
+  max_services?: number;
   features: string[] | string | null;
 };
 
@@ -211,7 +212,7 @@ export default function ProviderPlansPage() {
                 ))}
                 <li className="flex items-start gap-2 text-sm text-gray-600">
                   <span className="text-green-500 font-bold mt-0.5">✓</span>
-                  <span>Max {plan.max_workers} Workers</span>
+                  <span>Max {plan.max_workers} Workers &bull; Max {plan.max_services || plan.max_workers} Services/Kaam</span>
                 </li>
               </ul>
 

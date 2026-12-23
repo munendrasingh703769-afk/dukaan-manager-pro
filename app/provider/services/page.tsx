@@ -50,6 +50,7 @@ export default function ProviderServicesPage() {
   const activeId = getCurrentBusinessId();
 
   const [services, setServices] = useState<Service[]>([]);
+  const [maxServicesLimit, setMaxServicesLimit] = useState<number>(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
   const [bookingCounts, setBookingCounts] = useState<Record<string, number>>({});
@@ -98,6 +99,34 @@ export default function ProviderServicesPage() {
     ]);
 
     if (servRes.data) setServices(servRes.data);
+    const { data: sub } = await supabase
+      .from("subscriptions")
+      .select("plan_code")
+      .eq("business_id", activeId)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    let activeCode = sub?.plan_code;
+    if (!activeCode) {
+      const { data: basePlan } = await supabase
+        .from("subscription_plans")
+        .select("plan_code")
+        .eq("role_type", "owner")
+        .eq("is_active", true)
+        .order("display_order", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      activeCode = basePlan?.plan_code;
+    }
+    if (activeCode) {
+      const { data: planInfo } = await supabase
+        .from("subscription_plans")
+        .select("max_services, max_workers")
+        .eq("plan_code", activeCode)
+        .maybeSingle();
+      setMaxServicesLimit(Number(planInfo?.max_services || planInfo?.max_workers || 0));
+    }
     if (catRes.data) setCategories(uniqueCatsByName(catRes.data));
     if (subRes.data) setSubcategories(subRes.data);
 
@@ -225,6 +254,10 @@ export default function ProviderServicesPage() {
         alert('Error updating: ' + error.message);
       }
     } else {
+      if (maxServicesLimit > 0 && services.length >= maxServicesLimit) {
+        setSaving(false);
+        return alert(`Aapke current plan me maximum ${maxServicesLimit} kaam/services hi add ho sakte hain. Aur kaam add karne ke liye plan upgrade karein.`);
+      }
       const { error } = await supabase.from('services').insert([
         {
           ...payload,
