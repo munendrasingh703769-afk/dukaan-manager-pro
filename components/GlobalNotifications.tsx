@@ -44,7 +44,7 @@ export default function GlobalNotifications({ role }: { role: "customer" | "prov
             body: message,
             icon: "/icon-512.png",
             badge: "/icon-512.png",
-            vibrate:,
+            vibrate: [300, 100, 300],
             requireInteraction: true,
           } as any);
         }).catch(() => {

@@ -1,5 +1,5 @@
-import GlobalNotifications from "@/components/GlobalNotifications";
 "use client";
+import GlobalNotifications from "@/components/GlobalNotifications";
 import RoleGuard from "@/components/RoleGuard";
 import { useState, useEffect } from "react";
 import Link from "next/link";
