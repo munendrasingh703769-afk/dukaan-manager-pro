@@ -23,7 +23,13 @@ export default function ProviderTeamPage() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [assignWorker, setAssignWorker] = useState<Worker | null>(null);
-  const [taskForm, setTaskForm] = useState({ customer_name: "", customer_phone: "", customer_address: "", service_name: "", total_amount: "", notes: "" });
+  const getNowDateTime = () => {
+    const now = new Date();
+    const d = now.toISOString().split("T")[0];
+    const t = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+    return { date: d, time: t };
+  };
+  const [taskForm, setTaskForm] = useState({ customer_name: "", customer_phone: "", customer_address: "", service_name: "", total_amount: "", notes: "", booking_date: new Date().toISOString().split("T")[0], booking_time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }) });
   const [assigning, setAssigning] = useState(false);
   const [newWorker, setNewWorker] = useState({ name: '', phone: '', role: 'Technician' });
 
@@ -124,6 +130,8 @@ export default function ProviderTeamPage() {
       service_name: taskForm.service_name.trim(),
       total_amount: Number(taskForm.total_amount) || 0,
       notes: taskForm.notes.trim(),
+      booking_date: taskForm.booking_date ? new Date(taskForm.booking_date).toISOString() : new Date().toISOString(),
+      booking_time: taskForm.booking_time || new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }),
       status: "assigned",
       payment_status: "unpaid",
       completion_otp: otp
@@ -132,7 +140,8 @@ export default function ProviderTeamPage() {
     if (!error) {
       alert(`Kaam successfully ${assignWorker.name} ko assign ho gaya! (OTP: ${otp})`);
       setAssignWorker(null);
-      setTaskForm({ customer_name: "", customer_phone: "", customer_address: "", service_name: "", total_amount: "", notes: "" });
+      const cur = getNowDateTime();
+      setTaskForm({ customer_name: "", customer_phone: "", customer_address: "", service_name: "", total_amount: "", notes: "", booking_date: cur.date, booking_time: cur.time });
     } else {
       alert("Kaam assign karne me dikkat aayi: " + error.message);
     }
@@ -207,6 +216,16 @@ export default function ProviderTeamPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs font-bold text-gray-700">Date</label>
+                <input type="date" value={taskForm.booking_date} onChange={(e) => setTaskForm({ ...taskForm, booking_date: e.target.value })} className="w-full p-2.5 border border-gray-300 rounded-xl mt-1 text-sm" />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-gray-700">Time</label>
+                <input type="text" value={taskForm.booking_time} onChange={(e) => setTaskForm({ ...taskForm, booking_time: e.target.value })} className="w-full p-2.5 border border-gray-300 rounded-xl mt-1 text-sm" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
                 <button onClick={() => copyInvite(worker)} className="py-2 px-2 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold">
                   📋 Copy Link
                 </button>
@@ -218,7 +237,7 @@ export default function ProviderTeamPage() {
               <div className="pt-2 border-t border-gray-100 flex justify-between items-center">
                 <span className="text-xs text-gray-500 font-medium">Status: {worker.status}</span>
                 <div className="flex items-center gap-2 flex-wrap">
-                    <button onClick={() => setAssignWorker(worker)} className="text-xs font-bold text-blue-600 bg-blue-50 border border-blue-200 px-3 py-1 rounded-lg hover:bg-blue-100">
+                    <button onClick={() => { const cur = getNowDateTime(); setTaskForm(prev => ({ ...prev, booking_date: cur.date, booking_time: cur.time })); setAssignWorker(worker); }} className="text-xs font-bold text-blue-600 bg-blue-50 border border-blue-200 px-3 py-1 rounded-lg hover:bg-blue-100">
                       + Assign Kaam
                     </button>
                     <button onClick={() => toggleStatus(worker.id, worker.status)} className="text-xs font-bold text-gray-600 border border-gray-200 px-3 py-1 rounded-lg">
