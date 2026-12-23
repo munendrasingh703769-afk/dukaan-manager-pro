@@ -410,7 +410,19 @@ export default function CustomerSuperAppHome() {
                   </div>
                   <h4 className="font-bold text-gray-800 text-xs line-clamp-1">{prod.name}</h4>
                   <div className="mt-2 flex items-center justify-between">
-                    <span className="text-sm font-black">₹{prod.selling_price}</span>
+                  <div className="flex flex-col">
+                    <div className="flex items-center gap-1 flex-wrap">
+                      <span className="text-sm font-black text-gray-900">₹{prod.selling_price}</span>
+                      {Number(prod.mrp) > Number(prod.selling_price) && (
+                        <span className="text-[11px] text-gray-400 line-through">₹{prod.mrp}</span>
+                      )}
+                    </div>
+                    {Number(prod.mrp) > Number(prod.selling_price) && (
+                      <span className="text-[10px] font-bold text-green-700 bg-green-100 px-1.5 py-0.5 rounded w-fit mt-0.5">
+                        {Math.round(((Number(prod.mrp) - Number(prod.selling_price)) / Number(prod.mrp)) * 100)}% OFF
+                      </span>
+                    )}
+                  </div>
                     <Link href="/customer/shop" className="bg-blue-50 text-blue-600 text-[11px] font-bold px-2.5 py-1 rounded-lg">Add</Link>
                   </div>
                 </div>
