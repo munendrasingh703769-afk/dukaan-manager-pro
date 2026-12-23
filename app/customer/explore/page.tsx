@@ -395,11 +395,17 @@ function ServicesHubContent() {
                       </button>
                     </div>
                   </div>
-                )
-              })()}
-              </div>
-            )}
-            <textarea placeholder={bookingMode === "quote" ? "अपनी ज़रूरत लिखें ताकि सही रेट मिल सके..." : "काम का विवरण (Optional)"} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs" rows={2} />
+                );
+              })}
+            </div>
+          )}
+        </main>
+
+        {bookingItem && (
+          <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+
+
+        <textarea placeholder={bookingMode === "quote" ? "अपनी ज़रूरत लिखें ताकि सही रेट मिल सके..." : "काम का विवरण (Optional)"} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full p-2.5 border rounded-xl text-xs" rows={2} />
             <button disabled={bookingSaving} className="w-full py-3 bg-emerald-600 text-white rounded-xl text-xs font-extrabold">
               {bookingSaving ? "Sending..." : bookingMode === "quote" ? "✅ Send Quote Request" : "✅ Confirm Booking"}
             </button>
