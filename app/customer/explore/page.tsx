@@ -395,7 +395,7 @@ function ServicesHubContent() {
                       </button>
                     </div>
                   </div>
-                );
+                )
               })()}
               </div>
             )}
