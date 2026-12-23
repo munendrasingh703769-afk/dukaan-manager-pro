@@ -103,7 +103,17 @@ export default function CustomerShopPage() {
                 <p className="text-xs text-gray-500 mt-1 truncate">{prod.businesses?.name}</p>
               </div>
               <div className="mt-2">
-                <p className="text-lg font-black text-gray-800">₹{prod.selling_price}</p>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <p className="text-lg font-black text-gray-900">₹{prod.selling_price}</p>
+                        {Number(prod.mrp) > Number(prod.selling_price) && (
+                          <>
+                            <span className="text-xs text-gray-400 line-through">₹{prod.mrp}</span>
+                            <span className="text-[10px] font-bold text-green-700 bg-green-100 px-1.5 py-0.5 rounded">
+                              {Math.round(((Number(prod.mrp) - Number(prod.selling_price)) / Number(prod.mrp)) * 100)}% OFF
+                            </span>
+                          </>
+                        )}
+                      </div>
                 <p className="text-[10px] text-green-600 font-bold mb-2">In Stock ({prod.stock})</p>
                 <button onClick={() => addToCart(prod)} className="w-full bg-indigo-600 text-white py-2 rounded-lg font-bold text-xs active:scale-95 transition">Add to Cart</button>
               </div>
