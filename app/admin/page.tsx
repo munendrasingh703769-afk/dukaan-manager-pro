@@ -245,7 +245,7 @@ export default function AdminDashboardPage() {
       name_hi: newCatNameHi.trim(),
       description: newCatDesc.trim(),
       marketplace_type: newCatType,
-      image_url: newCatImage || null,
+      image_url: newCatImage || generateAutoCategoryImageUrl(newCatName.trim()),
       is_active: true,
       display_order: categories.length + 1,
     }]);
@@ -265,6 +265,7 @@ export default function AdminDashboardPage() {
       name: newSubName.trim(),
       name_hi: newSubNameHi.trim(),
       description: newSubDesc.trim(),
+      image_url: generateAutoCategoryImageUrl(newSubName.trim()),
       is_active: true,
       display_order: subcategories.length + 1,
     }]);
