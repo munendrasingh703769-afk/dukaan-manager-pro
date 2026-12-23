@@ -351,54 +351,52 @@ function ServicesHubContent() {
             const liveAvg = liveRevs.length > 0 ? (liveRevs.reduce((acc: number, r: any) => acc + Number(r.rating || 5), 0) / liveRevs.length).toFixed(1) : null;
 
             return (
-              <div key={srv.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div className="relative h-44 w-full bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 overflow-hidden flex items-center justify-center p-2">
-                  <img src={getSmartCategoryVisual(srv.name || srv.service_categories?.name || "Service", srv.image_url).imageUrl} alt={srv.name} loading="lazy" className="h-full w-auto max-w-full object-contain rounded-2xl shadow-lg" />
-                  <span className="absolute top-3 left-3 text-[10px] font-extrabold bg-white/95 text-blue-700 px-2.5 py-1 rounded-lg shadow-sm">
-                    {srv.service_categories?.name || "Service"} {srv.is_24x7 ? "• 24/7" : ""}
-                  </span>
-                  {liveAvg && (
-                    <span className="absolute top-3 right-3 text-[11px] font-black bg-amber-400 text-slate-900 px-2.5 py-1 rounded-lg shadow-sm">
-                      ⭐ {liveAvg} ({liveRevs.length})
-                    </span>
-                  )}
-                </div>
-
-                <div className="p-4 space-y-2.5">
-                  <div className="flex justify-between items-start gap-2">
-                    <div>
-                      <h2 className="text-base font-black text-slate-900">{srv.name}</h2>
-                      {b && <p className="text-xs font-bold text-indigo-700 mt-0.5">🏢 {b.shop_name || b.name || b.owner_profile?.full_name}</p>}
+              <div key={srv.id} className="bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md p-3.5 transition">
+                    <div className="flex justify-between items-start gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                          <span className="text-[10px] font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-md">
+                            {srv.service_categories?.name || "Service"}{srv.is_24x7 ? " • 24/7" : ""}
+                          </span>
+                          {liveAvg && (
+                            <span className="text-[10px] font-black bg-amber-400 text-slate-950 px-1.5 py-0.5 rounded-md">
+                              ★ {liveAvg} ({liveRevs.length})
+                            </span>
+                          )}
+                        </div>
+                        <h2 className="text-base font-black text-slate-900 leading-snug truncate">{srv.name}</h2>
+                        {b && <p className="text-xs font-bold text-slate-600 mt-0.5 truncate">{b.shop_name || b.name || b.owner_profile?.full_name}</p>}
+                        <div className="flex items-baseline gap-2 mt-2">
+                          <span className="text-base font-black text-emerald-700">
+                            {srv.pricing_type === "Inspection Required" && Number(srv.price) === 0 ? "On Inspection" : `₹${srv.price}`}
+                          </span>
+                          <span className="text-[10px] font-semibold text-slate-400">{srv.pricing_type || "Fixed Price"}</span>
+                        </div>
+                        {srv.description && <p className="text-[11px] text-slate-500 line-clamp-1 mt-1">{srv.description}</p>}
+                        {(srv.service_area || b?.city) && (
+                          <p className="text-[10px] text-slate-400 mt-1 truncate">{[srv.service_area || b?.area_locality, b?.city].filter(Boolean).join(", ")}</p>
+                        )}
+                      </div>
+                      <div className="w-24 h-24 shrink-0 rounded-2xl overflow-hidden bg-slate-900 border border-slate-200 shadow-sm flex items-center justify-center">
+                        <img src={getSmartCategoryVisual(srv.name || srv.service_categories?.name || "Service", srv.image_url).imageUrl} alt={srv.name} loading="lazy" className="w-full h-full object-cover" />
+                      </div>
                     </div>
-                    <div className="text-right shrink-0 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl">
-                      <span className="text-lg font-black text-emerald-700 block">
-                        {srv.pricing_type === "Inspection Required" && Number(srv.price) === 0 ? "On Inspection" : `₹${srv.price}`}
-                      </span>
-                      <span className="text-[10px] font-semibold text-slate-500">{srv.pricing_type || "Starting From"}</span>
+                    <div className="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-slate-100">
+                      <button onClick={() => setDetailItem(srv)} className="py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-800 transition">
+                        View Details
+                      </button>
+                      <button onClick={() => openActionModal(srv, "book")} className="py-2 bg-gradient-to-r from-slate-900 to-indigo-950 text-amber-400 rounded-xl text-xs font-extrabold shadow-sm active:scale-95 transition">
+                        Book Now
+                      </button>
                     </div>
                   </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
-                  {srv.description && <p className="text-xs text-slate-600 line-clamp-2">{srv.description}</p>}
-                  {(srv.service_area || b?.city) && (
-                    <p className="text-[11px] text-slate-500">📍 {srv.service_area || [b?.area_locality, b?.city].filter(Boolean).join(", ")}</p>
-                  )}
-
-                  <div className="grid grid-cols-2 gap-2 pt-1">
-                    <button onClick={() => setDetailItem(srv)} className="py-2.5 bg-slate-100 text-slate-800 rounded-xl text-xs font-extrabold border border-slate-200">
-                      👁️ View Details
-                    </button>
-                    <button onClick={() => openActionModal(srv, "book")} className="py-2.5 bg-gradient-to-r from-slate-900 to-indigo-950 text-amber-400 rounded-xl text-xs font-extrabold shadow-md">
-                      Book Now
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
-
-      {/* VIEW DETAILS MODAL */}
+        {/* VIEW DETAILS MODAL */}
       {detailItem && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
           <div className="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
