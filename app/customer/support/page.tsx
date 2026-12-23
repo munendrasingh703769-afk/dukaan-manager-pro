@@ -112,9 +112,9 @@ export default function CustomerSupportPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-24">
-      <div className="bg-white p-4 sticky top-0 z-20 shadow-sm flex justify-between items-center">
-        <h1 className="text-xl font-bold text-gray-800">Help & Support</h1>
+    <div className="min-h-screen bg-slate-100 pb-24">
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sticky top-0 z-20 shadow-lg rounded-b-2xl flex justify-between items-center">
+        <h1 className="text-lg font-extrabold text-amber-400">Help & Support</h1>
         <Link href="/customer/profile" className="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg">← Profile</Link>
       </div>
       <div className="p-4 max-w-2xl mx-auto space-y-4 mt-2">
@@ -178,7 +178,7 @@ export default function CustomerSupportPage() {
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl w-full max-w-md p-6 space-y-4">
-            <h2 className="text-xl font-bold text-gray-800">Raise Support Ticket</h2>
+            <h2 className="text-lg font-extrabold text-amber-400">Raise Support Ticket</h2>
             <div>
               <label className="text-sm font-bold text-gray-700">Kisko shikayat bhejni hai? *</label>
               <select value={newTicket.targetValue} onChange={(e) => setNewTicket({ ...newTicket, targetValue: e.target.value })} className="w-full p-3 border rounded-xl mt-1 bg-white text-sm font-medium">

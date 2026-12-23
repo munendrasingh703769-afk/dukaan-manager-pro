@@ -38,11 +38,11 @@ export default function CustomerOrdersPage() {
   if (loading) return <div className="text-center py-20 font-bold text-blue-600">Loading Orders...</div>;
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-24">
+    <div className="min-h-screen bg-slate-100 pb-24">
       {/* Header */}
-      <div className="bg-white p-4 sticky top-0 z-20 shadow-sm flex justify-between items-center">
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sticky top-0 z-20 shadow-lg rounded-b-2xl flex justify-between items-center">
         <div>
-          <h1 className="text-xl font-bold text-gray-800">My Shop Orders</h1>
+          <h1 className="text-lg font-extrabold text-amber-400">My Shop Orders</h1>
           <p className="text-xs text-gray-500">Track your product deliveries</p>
         </div>
         <Link href="/customer/shop" className="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg">Shop More</Link>

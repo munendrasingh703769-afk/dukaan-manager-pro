@@ -91,9 +91,9 @@ export default function CustomerCartPage() {
 
   if (cart.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-4">
         <span className="text-6xl mb-4">🛒</span>
-        <h2 className="text-xl font-bold text-gray-800">Your Cart is Empty</h2>
+        <h2 className="text-lg font-extrabold text-amber-400">Your Cart is Empty</h2>
         <p className="text-gray-500 text-sm mt-1 mb-6">Add some products to continue shopping.</p>
         <Link href="/customer/shop" className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-bold shadow-md">
           Go to Shop
@@ -103,9 +103,9 @@ export default function CustomerCartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-24">
-      <div className="bg-white p-4 sticky top-0 z-20 shadow-sm flex justify-between items-center">
-        <h1 className="text-xl font-bold text-gray-800">My Cart</h1>
+    <div className="min-h-screen bg-slate-100 pb-24">
+      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sticky top-0 z-20 shadow-lg rounded-b-2xl flex justify-between items-center">
+        <h1 className="text-lg font-extrabold text-amber-400">My Cart</h1>
         <Link href="/customer/shop" className="text-sm font-bold text-indigo-600">← Continue Shopping</Link>
       </div>
 
