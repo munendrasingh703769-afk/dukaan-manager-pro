@@ -22,6 +22,9 @@ export default function ProviderTeamPage() {
   const [maxWorkersLimit, setMaxWorkersLimit] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [assignWorker, setAssignWorker] = useState<Worker | null>(null);
+  const [taskForm, setTaskForm] = useState({ customer_name: "", customer_phone: "", customer_address: "", service_name: "", total_amount: "", notes: "" });
+  const [assigning, setAssigning] = useState(false);
   const [newWorker, setNewWorker] = useState({ name: '', phone: '', role: 'Technician' });
 
   const fetchWorkers = async () => {
@@ -104,6 +107,37 @@ export default function ProviderTeamPage() {
     }
   };
 
+  const handleAssignTask = async () => {
+    if (!assignWorker || !activeId) return;
+    if (!taskForm.customer_name.trim() || !taskForm.service_name.trim()) {
+      return alert("Customer ka naam aur kaam (Service) bharna zaroori hai!");
+    }
+    setAssigning(true);
+    const otp = Math.floor(1000 + Math.random() * 9000).toString();
+    const { error } = await supabase.from("service_bookings").insert([{
+      business_id: activeId,
+      provider_business_id: activeId,
+      assigned_worker_id: assignWorker.id,
+      customer_name: taskForm.customer_name.trim(),
+      customer_phone: taskForm.customer_phone.trim(),
+      customer_address: taskForm.customer_address.trim(),
+      service_name: taskForm.service_name.trim(),
+      total_amount: Number(taskForm.total_amount) || 0,
+      notes: taskForm.notes.trim(),
+      status: "assigned",
+      payment_status: "unpaid",
+      completion_otp: otp
+    }]);
+    setAssigning(false);
+    if (!error) {
+      alert(`Kaam successfully ${assignWorker.name} ko assign ho gaya! (OTP: ${otp})`);
+      setAssignWorker(null);
+      setTaskForm({ customer_name: "", customer_phone: "", customer_address: "", service_name: "", total_amount: "", notes: "" });
+    } else {
+      alert("Kaam assign karne me dikkat aayi: " + error.message);
+    }
+  };
+
   const toggleStatus = async (id: string, currentStatus: string) => {
     const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
     const { error } = await supabase.from('provider_workers').update({ status: newStatus }).eq('id', id);
@@ -183,7 +217,10 @@ export default function ProviderTeamPage() {
 
               <div className="pt-2 border-t border-gray-100 flex justify-between items-center">
                 <span className="text-xs text-gray-500 font-medium">Status: {worker.status}</span>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                    <button onClick={() => setAssignWorker(worker)} className="text-xs font-bold text-blue-600 bg-blue-50 border border-blue-200 px-3 py-1 rounded-lg hover:bg-blue-100">
+                      + Assign Kaam
+                    </button>
                     <button onClick={() => toggleStatus(worker.id, worker.status)} className="text-xs font-bold text-gray-600 border border-gray-200 px-3 py-1 rounded-lg">
                       {worker.status === 'active' ? 'Mark Inactive' : 'Mark Active'}
                     </button>
@@ -194,6 +231,46 @@ export default function ProviderTeamPage() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {assignWorker && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
+            <h2 className="text-lg font-bold text-gray-800">Assign Offline Kaam ({assignWorker.name})</h2>
+            <div>
+              <label className="text-xs font-bold text-gray-700">Customer Name *</label>
+              <input type="text" placeholder="e.g. Rahul Verma" value={taskForm.customer_name} onChange={(e) => setTaskForm({ ...taskForm, customer_name: e.target.value })} className="w-full p-2.5 border border-gray-300 rounded-xl mt-1 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-gray-700">Customer Mobile</label>
+              <input type="tel" placeholder="e.g. 9876543210" value={taskForm.customer_phone} onChange={(e) => setTaskForm({ ...taskForm, customer_phone: e.target.value })} className="w-full p-2.5 border border-gray-300 rounded-xl mt-1 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-gray-700">Address / Location</label>
+              <input type="text" placeholder="e.g. Civil Lines, Bareilly" value={taskForm.customer_address} onChange={(e) => setTaskForm({ ...taskForm, customer_address: e.target.value })} className="w-full p-2.5 border border-gray-300 rounded-xl mt-1 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-gray-700">Kaam / Service Details *</label>
+              <input type="text" placeholder="e.g. AC Gas Refill & Service" value={taskForm.service_name} onChange={(e) => setTaskForm({ ...taskForm, service_name: e.target.value })} className="w-full p-2.5 border border-gray-300 rounded-xl mt-1 text-sm" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs font-bold text-gray-700">Charge (₹)</label>
+                <input type="number" placeholder="e.g. 1200" value={taskForm.total_amount} onChange={(e) => setTaskForm({ ...taskForm, total_amount: e.target.value })} className="w-full p-2.5 border border-gray-300 rounded-xl mt-1 text-sm" />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-gray-700">Extra Notes</label>
+                <input type="text" placeholder="Urgent / Evening" value={taskForm.notes} onChange={(e) => setTaskForm({ ...taskForm, notes: e.target.value })} className="w-full p-2.5 border border-gray-300 rounded-xl mt-1 text-sm" />
+              </div>
+            </div>
+            <div className="flex gap-3 pt-2">
+              <button onClick={() => setAssignWorker(null)} className="flex-1 bg-gray-100 py-2.5 rounded-xl font-bold text-gray-700 text-sm">Cancel</button>
+              <button onClick={handleAssignTask} disabled={assigning} className="flex-1 bg-blue-600 py-2.5 rounded-xl font-bold text-white text-sm">
+                {assigning ? "Assigning..." : "Assign Karein"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
