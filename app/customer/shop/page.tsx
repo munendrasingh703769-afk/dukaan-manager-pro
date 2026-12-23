@@ -12,6 +12,7 @@ export default function CustomerShopPage() {
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCat, setSelectedCat] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [cartCount, setCartCount] = useState(0);
 
   useEffect(() => {
@@ -64,9 +65,15 @@ export default function CustomerShopPage() {
     alert(`${product.name} added to cart!`);
   };
 
-  const filteredProducts = selectedCat 
-    ? products.filter(p => p.category === selectedCat) 
-    : products;
+  const filteredProducts = products.filter(p => {
+    const matchCat = !selectedCat || (p.category || "").toLowerCase() === selectedCat.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
+    const matchSearch = !q ||
+      (p.name || "").toLowerCase().includes(q) ||
+      (p.category || "").toLowerCase().includes(q) ||
+      (p.businesses?.name || "").toLowerCase().includes(q);
+    return matchCat && matchSearch;
+  });
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
@@ -77,7 +84,25 @@ export default function CustomerShopPage() {
             🛒 Cart ({cartCount})
           </Link>
         </div>
-        <input type="text" placeholder="Search for Medicines, Clothes, Toys..." className="w-full p-3 bg-gray-100 rounded-xl outline-none text-sm font-medium" />
+        <div className="relative flex items-center">
+          <span className="absolute left-3.5 text-gray-400 text-sm">🔍</span>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search product, category, or shop..."
+            className="w-full pl-9 pr-9 py-2.5 bg-gray-50 border border-gray-300 focus:border-indigo-500 focus:bg-white rounded-xl outline-none text-sm text-gray-800 font-medium transition"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-3 text-gray-400 hover:text-gray-700 text-sm font-bold"
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex gap-2 overflow-x-auto p-4 no-scrollbar">
