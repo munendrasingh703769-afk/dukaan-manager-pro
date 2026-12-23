@@ -46,7 +46,7 @@ export default function ProviderPlansPage() {
         .from('subscription_plans')
         .select('*')
         .eq('is_active', true).gt('max_workers', 0).not('plan_code', 'ilike', 'CUST_%')
-        .order('price', { ascending: true });
+        .order('display_order', { ascending: true });
       if (planData) {
         const ownerPlans = planData.filter((p: any) => Number(p.max_workers) > 0 && !String(p.plan_code || "").toUpperCase().startsWith("CUST_"));
         setPlans(ownerPlans);

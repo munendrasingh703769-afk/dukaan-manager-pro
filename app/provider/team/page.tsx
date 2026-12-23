@@ -19,6 +19,7 @@ export default function ProviderTeamPage() {
   const activeId = getCurrentBusinessId();
 
   const [workers, setWorkers] = useState<Worker[]>([]);
+  const [maxWorkersLimit, setMaxWorkersLimit] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newWorker, setNewWorker] = useState({ name: '', phone: '', role: 'Technician' });
@@ -32,6 +33,34 @@ export default function ProviderTeamPage() {
       .eq('business_id', activeId)
       .order('created_at', { ascending: false });
     if (!error && data) setWorkers(data as any);
+    const { data: sub } = await supabase
+      .from("subscriptions")
+      .select("plan_code, status")
+      .eq("business_id", activeId)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    let activeCode = sub?.plan_code;
+    if (!activeCode) {
+      const { data: basePlan } = await supabase
+        .from("subscription_plans")
+        .select("plan_code")
+        .eq("role_type", "owner")
+        .eq("is_active", true)
+        .order("display_order", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      activeCode = basePlan?.plan_code;
+    }
+    if (activeCode) {
+      const { data: planInfo } = await supabase
+        .from("subscription_plans")
+        .select("max_workers")
+        .eq("plan_code", activeCode)
+        .maybeSingle();
+      setMaxWorkersLimit(Number(planInfo?.max_workers || 0));
+    }
     setLoading(false);
   };
 
@@ -40,6 +69,9 @@ export default function ProviderTeamPage() {
   const handleAddWorker = async () => {
     if (!newWorker.name || !newWorker.phone) return alert("Name & Phone required");
     if (!activeId) return alert("Business ID missing");
+    if (maxWorkersLimit > 0 && workers.length >= maxWorkersLimit) {
+      return alert(`Aapke current plan me maximum ${maxWorkersLimit} workers hi add ho sakte hain. Aur workers add karne ke liye plan upgrade karein.`);
+    }
     const code = 'WRK-' + Math.random().toString(36).substring(2, 8).toUpperCase();
 
     const { error } = await supabase.from('provider_workers').insert([{
