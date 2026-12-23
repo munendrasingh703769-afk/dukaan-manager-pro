@@ -90,6 +90,20 @@ export default function ProviderTeamPage() {
     } else alert("Error adding worker: " + error.message);
   };
 
+  const handleDeleteWorker = async (worker: Worker) => {
+    if (!confirm(`Kya aap ${worker.name} ko team se permanently hatana chahte hain?`)) return;
+    const { error } = await supabase
+      .from("provider_workers")
+      .delete()
+      .eq("id", worker.id)
+      .eq("business_id", activeId);
+    if (!error) {
+      setWorkers(workers.filter(w => w.id !== worker.id));
+    } else {
+      alert("Worker hatane me dikkat aayi: " + error.message);
+    }
+  };
+
   const toggleStatus = async (id: string, currentStatus: string) => {
     const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
     const { error } = await supabase.from('provider_workers').update({ status: newStatus }).eq('id', id);
@@ -169,9 +183,14 @@ export default function ProviderTeamPage() {
 
               <div className="pt-2 border-t border-gray-100 flex justify-between items-center">
                 <span className="text-xs text-gray-500 font-medium">Status: {worker.status}</span>
-                <button onClick={() => toggleStatus(worker.id, worker.status)} className="text-xs font-bold text-gray-600 border border-gray-200 px-3 py-1 rounded-lg">
-                  {worker.status === 'active' ? 'Mark Inactive' : 'Mark Active'}
-                </button>
+                <div className="flex items-center gap-2">
+                    <button onClick={() => toggleStatus(worker.id, worker.status)} className="text-xs font-bold text-gray-600 border border-gray-200 px-3 py-1 rounded-lg">
+                      {worker.status === 'active' ? 'Mark Inactive' : 'Mark Active'}
+                    </button>
+                    <button onClick={() => handleDeleteWorker(worker)} className="text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-3 py-1 rounded-lg hover:bg-red-100">
+                      Remove
+                    </button>
+                  </div>
               </div>
             </div>
           ))}
