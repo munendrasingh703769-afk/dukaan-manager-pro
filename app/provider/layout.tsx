@@ -1,3 +1,4 @@
+import GlobalNotifications from "@/components/GlobalNotifications";
 "use client";
 import RoleGuard from "@/components/RoleGuard";
 import { useState, useEffect } from "react";
@@ -248,7 +249,8 @@ export default function ProviderLayout({ children }: { children: React.ReactNode
         </>
       )}
 
-      <main className="p-3 md:p-6 max-w-5xl mx-auto"><RoleGuard allowed={["provider"]}>{children}</RoleGuard></main>
+      <main className="p-3 md:p-6 max-w-5xl mx-auto"><GlobalNotifications role="provider" />
+      <RoleGuard allowed={["provider"]}>{children}</RoleGuard></main>
     </div>
   );
 }
